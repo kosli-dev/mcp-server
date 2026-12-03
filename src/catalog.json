@@ -73,7 +73,7 @@
     "method": "POST",
     "path": "/controls/{org}/{identifier}/archive",
     "summary": "Archive a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Take the control out of the default control list, without making a version. Its\nversions and decisions stay readable. Archiving an archived control changes\nnothing. Only an org admin can archive.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -92,7 +92,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "archive a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. post controls org identifier archive controls"
+    "searchText": "archive a control take the control out of the default control list, without making a version. its\nversions and decisions stay readable. archiving an archived control changes\nnothing. only an org admin can archive. post controls org identifier archive controls"
   },
   {
     "id": "archive_custom_attestation_type",
@@ -181,6 +181,66 @@
     ],
     "requestBody": null,
     "searchText": "archive flow archive a flow. put flows org flow_name archive flows"
+  },
+  {
+    "id": "archive_rego_policy",
+    "method": "POST",
+    "path": "/rego-policies/{org}/{identifier}/archive",
+    "summary": "Archive a rego policy",
+    "description": "Take the policy out of the default policy list and record who archived it\nand when, without creating a version. Its versions, files and past\nevaluations stay readable, an evaluation by its identifier still runs, and\nthe identifier stays taken. Archiving an archived policy changes nothing.\nOnly an org admin can archive; list archived policies with `archived=true`.",
+    "tags": ["Rego Policies"],
+    "parameters": [
+      {
+        "name": "identifier",
+        "in": "path",
+        "required": true,
+        "description": "The policy's identifier, such as pr-approved, in any case",
+        "schema": {
+          "type": "string",
+          "description": "The policy's identifier, such as pr-approved, in any case",
+          "title": "Identifier"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "archive a rego policy take the policy out of the default policy list and record who archived it\nand when, without creating a version. its versions, files and past\nevaluations stay readable, an evaluation by its identifier still runs, and\nthe identifier stays taken. archiving an archived policy changes nothing.\nonly an org admin can archive; list archived policies with `archived=true`. post rego-policies org identifier archive rego policies"
+  },
+  {
+    "id": "archive_repo",
+    "method": "POST",
+    "path": "/repos/{org}/{repo}/archive",
+    "summary": "Archive a repo",
+    "description": "**Beta** — the Repo moves feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nArchive the repo with internal `id` `{repo}`: it leaves the repo list and its filter options unless `archived=true` is given, and a lookup by `id` still finds it. Reported evidence is unchanged, and new reports for the repo are still accepted without unarchiving it. Archiving an archived repo changes nothing.",
+    "tags": ["Repos"],
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "path",
+        "required": true,
+        "description": "The repo's internal id (`id` in the repo response).",
+        "schema": {
+          "type": "string",
+          "description": "The repo's internal id (`id` in the repo response).",
+          "title": "Repo"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "archive a repo **beta** — the repo moves feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\narchive the repo with internal `id` `{repo}`: it leaves the repo list and its filter options unless `archived=true` is given, and a lookup by `id` still finds it. reported evidence is unchanged, and new reports for the repo are still accepted without unarchiving it. archiving an archived repo changes nothing. post repos org repo archive repos"
   },
   {
     "id": "assert_artifact",
@@ -1200,8 +1260,7 @@
                         "issue_url": {"type":"string","title":"Issue Url"},
                         "issue_exists": {"type":"boolean","title":"Issue Exists"},
                         "issue_fields": {
-                          "additionalProperties": true,
-                          "type": "object",
+                          "anyOf": [{"additionalProperties":true,"type":"object"},{"type":"null"}],
                           "title": "Issue Fields"
                         }
                       },
@@ -3701,7 +3760,7 @@
     "method": "POST",
     "path": "/controls/{org}",
     "summary": "Create a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Create a control with the identifier, name, description and links given, as its\nfirst version. An identifier is unique in the org, archived controls included.\nOnly an org admin can create one.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -3739,14 +3798,14 @@
         }
       }
     ],
-    "searchText": "create a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. post controls org controls"
+    "searchText": "create a control create a control with the identifier, name, description and links given, as its\nfirst version. an identifier is unique in the org, archived controls included.\nonly an org admin can create one. post controls org controls"
   },
   {
     "id": "create_evaluation",
     "method": "POST",
     "path": "/evaluations/{org}",
     "summary": "Create an evaluation",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Evaluate trails against an inline or published policy. The evaluation runs\nasynchronously, so the response carries an id and `pending`; read the outcome\nback with GET.",
     "tags": ["Evaluations"],
     "parameters": [
       {
@@ -3907,7 +3966,7 @@
         }
       }
     ],
-    "searchText": "create an evaluation **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. post evaluations org evaluations"
+    "searchText": "create an evaluation evaluate trails against an inline or published policy. the evaluation runs\nasynchronously, so the response carries an id and `pending`; read the outcome\nback with get. post evaluations org evaluations"
   },
   {
     "id": "create_or_update_custom_attestation_type",
@@ -4676,7 +4735,7 @@
     "method": "PUT",
     "path": "/notification-config/{org}/{notification_type}",
     "summary": "Create or update notification configuration",
-    "description": "Set where an org sends one kind of notification Kosli raises itself.\n\nThe targets replace the recipients Kosli would otherwise derive. Admins only.",
+    "description": "Set where an org sends one kind of notification that Kosli raises itself.\n\nThe targets replace the recipients Kosli would otherwise derive. Admins only.",
     "tags": ["Notification Config"],
     "parameters": [
       {
@@ -4808,7 +4867,7 @@
         }
       }
     ],
-    "searchText": "create or update notification configuration set where an org sends one kind of notification kosli raises itself.\n\nthe targets replace the recipients kosli would otherwise derive. admins only. put notification-config org notification_type notification config"
+    "searchText": "create or update notification configuration set where an org sends one kind of notification that kosli raises itself.\n\nthe targets replace the recipients kosli would otherwise derive. admins only. put notification-config org notification_type notification config"
   },
   {
     "id": "create_or_update_policy",
@@ -6017,7 +6076,7 @@
     "method": "GET",
     "path": "/controls/{org}/{identifier}",
     "summary": "Get a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The control's latest version, with who created it and the names of the\nenvironment policies that require it. An archived control is returned too, with\n`archived` set.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -6036,14 +6095,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get controls org identifier controls"
+    "searchText": "get a control the control's latest version, with who created it and the names of the\nenvironment policies that require it. an archived control is returned too, with\n`archived` set. get controls org identifier controls"
   },
   {
     "id": "get_control_coverage",
     "method": "GET",
     "path": "/controls/{org}/{identifier}/coverage",
     "summary": "Environment coverage for a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Which of the org's environments require the control through an environment\npolicy, 15 to a page. The counts of covered and all environments ignore the\n`search` and `covered` filters.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -6112,14 +6171,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "environment coverage for a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get controls org identifier coverage controls"
+    "searchText": "environment coverage for a control which of the org's environments require the control through an environment\npolicy, 15 to a page. the counts of covered and all environments ignore the\n`search` and `covered` filters. get controls org identifier coverage controls"
   },
   {
     "id": "get_control_decision",
     "method": "GET",
     "path": "/controls/{org}/{identifier}/decisions/{decision_id}",
     "summary": "Get a single decision for a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "One decision recorded against the control, with links to the flow, trail and\nattestation it was recorded on.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -6145,14 +6204,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get a single decision for a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get controls org identifier decisions decision_id controls"
+    "searchText": "get a single decision for a control one decision recorded against the control, with links to the flow, trail and\nattestation it was recorded on. get controls org identifier decisions decision_id controls"
   },
   {
     "id": "get_control_version",
     "method": "GET",
     "path": "/controls/{org}/{identifier}/versions/{version_number}",
     "summary": "Get a specific version of a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "One version of the control, as it was defined when that version was made. List\nversions to find the numbers it has.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -6183,7 +6242,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get a specific version of a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get controls org identifier versions version_number controls"
+    "searchText": "get a specific version of a control one version of the control, as it was defined when that version was made. list\nversions to find the numbers it has. get controls org identifier versions version_number controls"
   },
   {
     "id": "get_custom_attestation_type",
@@ -6510,7 +6569,7 @@
     "method": "GET",
     "path": "/evaluations/{org}/{evaluation_id}",
     "summary": "Get an evaluation",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The evaluation's status, what it was asked about, and once it has run its result\nor error, with the decision it recorded if it was asked to record one. Create an\nevaluation to start one.",
     "tags": ["Evaluations"],
     "parameters": [
       {
@@ -6529,14 +6588,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get an evaluation **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get evaluations org evaluation_id evaluations"
+    "searchText": "get an evaluation the evaluation's status, what it was asked about, and once it has run its result\nor error, with the decision it recorded if it was asked to record one. create an\nevaluation to start one. get evaluations org evaluation_id evaluations"
   },
   {
     "id": "get_evaluation_input",
     "method": "GET",
     "path": "/evaluations/{org}/{evaluation_id}/input",
     "summary": "Get an evaluation's input",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The document the policy reads as `input`. It holds each trail's moment at\nthe evaluation's request time. Each moment is read by the trail id that the\nevaluation stored, so a renamed flow still reads the trail it named. Together\nwith `params` and the policy's files, it replays the evaluation with stock\nOPA. It is served at any status, since it depends only on what the evaluation\nstores.",
     "tags": ["Evaluations"],
     "parameters": [
       {
@@ -6559,7 +6618,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get an evaluation's input **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get evaluations org evaluation_id input evaluations"
+    "searchText": "get an evaluation's input the document the policy reads as `input`. it holds each trail's moment at\nthe evaluation's request time. each moment is read by the trail id that the\nevaluation stored, so a renamed flow still reads the trail it named. together\nwith `params` and the policy's files, it replays the evaluation with stock\nopa. it is served at any status, since it depends only on what the evaluation\nstores. get evaluations org evaluation_id input evaluations"
   },
   {
     "id": "get_evaluation_input_trail_schema_v1",
@@ -6783,7 +6842,7 @@
     "method": "GET",
     "path": "/rego-policies/{org}/{identifier}",
     "summary": "Get a rego policy",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The policy's name and description, its newest version, and the current version\nthat evaluations run when they name no version. An archived policy is returned\ntoo, with `archived` set.",
     "tags": ["Rego Policies"],
     "parameters": [
       {
@@ -6802,14 +6861,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get a rego policy **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get rego-policies org identifier rego policies"
+    "searchText": "get a rego policy the policy's name and description, its newest version, and the current version\nthat evaluations run when they name no version. an archived policy is returned\ntoo, with `archived` set. get rego-policies org identifier rego policies"
   },
   {
     "id": "get_rego_policy_bundle",
     "method": "GET",
     "path": "/rego-policies/{org}/{identifier}/versions/{version_number}/bundle",
     "summary": "Download the files of a version of a rego policy",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Every file as published, at its path and whatever the version's status. It\nincludes the files that the evaluator does not read. The archive is\nbyte-identical to the one attached to a decision made with the version.",
     "tags": ["Rego Policies"],
     "parameters": [
       {
@@ -6840,14 +6899,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "download the files of a version of a rego policy **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get rego-policies org identifier versions version_number bundle rego policies"
+    "searchText": "download the files of a version of a rego policy every file as published, at its path and whatever the version's status. it\nincludes the files that the evaluator does not read. the archive is\nbyte-identical to the one attached to a decision made with the version. get rego-policies org identifier versions version_number bundle rego policies"
   },
   {
     "id": "get_rego_policy_file",
     "method": "GET",
     "path": "/rego-policies/{org}/{identifier}/versions/{version_number}/files/{file_path}",
     "summary": "Get the source of a file in a version of a rego policy",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "`file_path` is the file's path in the bundle, each segment URL-encoded, as\nthe files list's `_links.self` gives it.",
     "tags": ["Rego Policies"],
     "parameters": [
       {
@@ -6885,14 +6944,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get the source of a file in a version of a rego policy **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get rego-policies org identifier versions version_number files file_path rego policies"
+    "searchText": "get the source of a file in a version of a rego policy `file_path` is the file's path in the bundle, each segment url-encoded, as\nthe files list's `_links.self` gives it. get rego-policies org identifier versions version_number files file_path rego policies"
   },
   {
     "id": "get_rego_policy_version",
     "method": "GET",
     "path": "/rego-policies/{org}/{identifier}/versions/{version_number}",
     "summary": "Get a version of a rego policy",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "A version's validation status. The bundle is not returned; the digest is\nwhat identifies its content.",
     "tags": ["Rego Policies"],
     "parameters": [
       {
@@ -6923,7 +6982,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get a version of a rego policy **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get rego-policies org identifier versions version_number rego policies"
+    "searchText": "get a version of a rego policy a version's validation status. the bundle is not returned; the digest is\nwhat identifies its content. get rego-policies org identifier versions version_number rego policies"
   },
   {
     "id": "get_repo",
@@ -7207,10 +7266,10 @@
         "name": "snapshot_expression",
         "in": "path",
         "required": true,
-        "description": "Which snapshot to get: `N` (the Nth, from 1), `-N` (the Nth from the latest, so `-1` is the latest), `~N` (N behind the latest), `@{YYYY-MM-DDTHH:MM:SS}` (the one live at that UTC time), `@{N.<hours|days|weeks|months>.ago}` or `@{now}`",
+        "description": "Which snapshot to get, in one of these forms:\n- `N`: the Nth, counting from 1\n- `-N`: the Nth from the latest, so `-1` is the latest\n- `~N`: N behind the latest\n- `@{YYYY-MM-DDTHH:MM:SS}`: the one live at that UTC time\n- `@{N.<hours|days|weeks|months>.ago}` or `@{now}`",
         "schema": {
           "type": "string",
-          "description": "Which snapshot to get: `N` (the Nth, from 1), `-N` (the Nth from the latest, so `-1` is the latest), `~N` (N behind the latest), `@{YYYY-MM-DDTHH:MM:SS}` (the one live at that UTC time), `@{N.<hours|days|weeks|months>.ago}` or `@{now}`",
+          "description": "Which snapshot to get, in one of these forms:\n- `N`: the Nth, counting from 1\n- `-N`: the Nth from the latest, so `-1` is the latest\n- `~N`: N behind the latest\n- `@{YYYY-MM-DDTHH:MM:SS}`: the one live at that UTC time\n- `@{N.<hours|days|weeks|months>.ago}` or `@{now}`",
           "examples": ["-1"],
           "title": "Snapshot Expression"
         }
@@ -8095,11 +8154,69 @@
     "searchText": "list builds list builds for an organization.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts. get builds org builds"
   },
   {
+    "id": "list_control_audit_log",
+    "method": "GET",
+    "path": "/controls/{org}/{identifier}/audit-log",
+    "summary": "List the audit log of a control",
+    "description": "The archives and unarchives of the control, newest first, 15 to a page by default, with the display name of the user who did each one. These changes make no version.",
+    "tags": ["Controls"],
+    "parameters": [
+      {
+        "name": "identifier",
+        "in": "path",
+        "required": true,
+        "description": "The control's identifier, such as RCTL-001",
+        "schema": {
+          "type": "string",
+          "description": "The control's identifier, such as RCTL-001",
+          "title": "Identifier"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "Page number, counting from 1",
+        "schema": {
+          "type": "integer",
+          "maximum": 1000000,
+          "minimum": 1,
+          "description": "Page number, counting from 1",
+          "default": 1,
+          "title": "Page"
+        }
+      },
+      {
+        "name": "per_page",
+        "in": "query",
+        "required": false,
+        "description": "Number of results per page",
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of results per page",
+          "default": 15,
+          "title": "Per Page"
+        }
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list the audit log of a control the archives and unarchives of the control, newest first, 15 to a page by default, with the display name of the user who did each one. these changes make no version. get controls org identifier audit-log controls"
+  },
+  {
     "id": "list_control_decisions",
     "method": "GET",
     "path": "/controls/{org}/{identifier}/decisions",
     "summary": "List decisions for a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The decisions recorded against the control, newest first by default, 15 to a\npage. Filter them by compliance, by when they were recorded, or by flow.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -8203,14 +8320,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list decisions for a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get controls org identifier decisions controls"
+    "searchText": "list decisions for a control the decisions recorded against the control, newest first by default, 15 to a\npage. filter them by compliance, by when they were recorded, or by flow. get controls org identifier decisions controls"
   },
   {
     "id": "list_control_tag_choices",
     "method": "GET",
     "path": "/controls/{org}/tags",
     "summary": "List distinct tag key/value pairs for an org's controls",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Every distinct tag key and value pair on the org's controls, sorted by key then\nvalue, for building a tag filter. The list is not paginated.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -8222,14 +8339,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list distinct tag key/value pairs for an org's controls **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get controls org tags controls"
+    "searchText": "list distinct tag key/value pairs for an org's controls every distinct tag key and value pair on the org's controls, sorted by key then\nvalue, for building a tag filter. the list is not paginated. get controls org tags controls"
   },
   {
     "id": "list_control_versions",
     "method": "GET",
     "path": "/controls/{org}/{identifier}/versions",
     "summary": "List versions of a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The versions of the control, newest first by default, 15 to a page. Each edit of\nthe name, description or links makes a new version; archiving does not.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -8289,14 +8406,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list versions of a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get controls org identifier versions controls"
+    "searchText": "list versions of a control the versions of the control, newest first by default, 15 to a page. each edit of\nthe name, description or links makes a new version; archiving does not. get controls org identifier versions controls"
   },
   {
     "id": "list_controls",
     "method": "GET",
     "path": "/controls/{org}",
     "summary": "List controls",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The org's controls, sorted by identifier, 15 to a page. Archived controls are\nleft out unless `archived` is true, which lists only them.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -8383,7 +8500,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list controls **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get controls org controls"
+    "searchText": "list controls the org's controls, sorted by identifier, 15 to a page. archived controls are\nleft out unless `archived` is true, which lists only them. get controls org controls"
   },
   {
     "id": "list_custom_attestation_types",
@@ -8901,7 +9018,7 @@
     "method": "GET",
     "path": "/evaluations/{org}",
     "summary": "List evaluations",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The org's evaluations, newest first. An id is returned only once at create\ntime, so this is the way back to an evaluation whose id was not kept. Page by\nfollowing _links.next and _links.prev, which are absent at the ends of the\nwalk; a cursor that did not come from one of them may reach an empty page.",
     "tags": ["Evaluations"],
     "parameters": [
       {
@@ -9002,7 +9119,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list evaluations **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get evaluations org evaluations"
+    "searchText": "list evaluations the org's evaluations, newest first. an id is returned only once at create\ntime, so this is the way back to an evaluation whose id was not kept. page by\nfollowing _links.next and _links.prev, which are absent at the ends of the\nwalk; a cursor that did not come from one of them may reach an empty page. get evaluations org evaluations"
   },
   {
     "id": "list_flow_attestations",
@@ -9249,11 +9366,30 @@
     "searchText": "list policies list policies in an organization. get policies org policies"
   },
   {
+    "id": "list_product_updates",
+    "method": "GET",
+    "path": "/product-updates/{org}",
+    "summary": "List product updates",
+    "description": "**Beta** — the Product updates feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nThe new features and improvements published in Kosli's product updates\nchangelog, unread first, then newest first. An update about a feature that\nis not yet enabled for the organization is left out. The list is not\npaginated. On a user's first call every update listed is marked as seen.",
+    "tags": ["Product Updates"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list product updates **beta** — the product updates feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nthe new features and improvements published in kosli's product updates\nchangelog, unread first, then newest first. an update about a feature that\nis not yet enabled for the organization is left out. the list is not\npaginated. on a user's first call every update listed is marked as seen. get product-updates org product updates"
+  },
+  {
     "id": "list_rego_policies",
     "method": "GET",
     "path": "/rego-policies/{org}",
     "summary": "List rego policies",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "The org's rego policies, the most recently changed first by default, 15 to a\npage. Archived policies are left out unless `archived` is true, which lists only\nthem.",
     "tags": ["Rego Policies"],
     "parameters": [
       {
@@ -9338,17 +9474,87 @@
           "description": "Filter by the input schema of the current version; a policy with no valid version has none, so it never matches",
           "title": "Input Schema"
         }
+      },
+      {
+        "name": "archived",
+        "in": "query",
+        "required": false,
+        "description": "List only archived policies when true. By default archived policies are left out.",
+        "schema": {
+          "type": "boolean",
+          "description": "List only archived policies when true. By default archived policies are left out.",
+          "default": false,
+          "title": "Archived"
+        }
       }
     ],
     "requestBody": null,
-    "searchText": "list rego policies **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get rego-policies org rego policies"
+    "searchText": "list rego policies the org's rego policies, the most recently changed first by default, 15 to a\npage. archived policies are left out unless `archived` is true, which lists only\nthem. get rego-policies org rego policies"
+  },
+  {
+    "id": "list_rego_policy_audit_log",
+    "method": "GET",
+    "path": "/rego-policies/{org}/{identifier}/audit-log",
+    "summary": "List the audit log of a rego policy",
+    "description": "The changes to the policy's name and description, and its archives and unarchives, newest first, 15 to a page by default, with the display name of the user who made each one. None of these makes a version; list versions for the policy's published code.",
+    "tags": ["Rego Policies"],
+    "parameters": [
+      {
+        "name": "identifier",
+        "in": "path",
+        "required": true,
+        "description": "The policy's identifier, such as pr-approved, in any case",
+        "schema": {
+          "type": "string",
+          "description": "The policy's identifier, such as pr-approved, in any case",
+          "title": "Identifier"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "Page number, counting from 1",
+        "schema": {
+          "type": "integer",
+          "maximum": 1000000,
+          "minimum": 1,
+          "description": "Page number, counting from 1",
+          "default": 1,
+          "title": "Page"
+        }
+      },
+      {
+        "name": "per_page",
+        "in": "query",
+        "required": false,
+        "description": "Number of results per page",
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of results per page",
+          "default": 15,
+          "title": "Per Page"
+        }
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list the audit log of a rego policy the changes to the policy's name and description, and its archives and unarchives, newest first, 15 to a page by default, with the display name of the user who made each one. none of these makes a version; list versions for the policy's published code. get rego-policies org identifier audit-log rego policies"
   },
   {
     "id": "list_rego_policy_files",
     "method": "GET",
     "path": "/rego-policies/{org}/{identifier}/versions/{version_number}/files",
     "summary": "List the files of a version of a rego policy",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Every file in the version's bundle, with its size and SHA-256, whatever the\nversion's status. Never paged: a bundle holds at most 100 files.",
     "tags": ["Rego Policies"],
     "parameters": [
       {
@@ -9379,14 +9585,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list the files of a version of a rego policy **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get rego-policies org identifier versions version_number files rego policies"
+    "searchText": "list the files of a version of a rego policy every file in the version's bundle, with its size and sha-256, whatever the\nversion's status. never paged: a bundle holds at most 100 files. get rego-policies org identifier versions version_number files rego policies"
   },
   {
     "id": "list_rego_policy_versions",
     "method": "GET",
     "path": "/rego-policies/{org}/{identifier}/versions",
     "summary": "List versions of a rego policy",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Every version whatever its status, newest first.",
     "tags": ["Rego Policies"],
     "parameters": [
       {
@@ -9433,7 +9639,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list versions of a rego policy **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. get rego-policies org identifier versions rego policies"
+    "searchText": "list versions of a rego policy every version whatever its status, newest first. get rego-policies org identifier versions rego policies"
   },
   {
     "id": "list_repo_deployments",
@@ -9600,6 +9806,18 @@
           "description": "Scope to repos matching this tag key or key:value. Can be repeated.",
           "title": "Tag"
         }
+      },
+      {
+        "name": "archived",
+        "in": "query",
+        "required": false,
+        "description": "Scope to archived repos instead of live ones.",
+        "schema": {
+          "type": "boolean",
+          "description": "Scope to archived repos instead of live ones.",
+          "default": false,
+          "title": "Archived"
+        }
       }
     ],
     "requestBody": null,
@@ -9629,7 +9847,7 @@
     "method": "GET",
     "path": "/repos/{org}",
     "summary": "List repos",
-    "description": "List repos for an organization.\n\nRepos are paginated.\n- The response includes pagination information and the list of repos.\n- The list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = A–Z, the default; desc = Z–A).\n- Optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (VCS provider), repo_id (external repo ID),\n  vcs_instance (VCS host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. So if repo_id is provided, name is ignored.\n\nRepos are captured when attestations include a reference to a repo.\nThis happens automatically when using Kosli CLI v2.11.35 or higher.",
+    "description": "List repos for an organization.\n\nRepos are paginated.\n- The response includes pagination information and the list of repos.\n- The list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = A–Z, the default; desc = Z–A).\n- Optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (VCS provider), repo_id (external repo ID),\n  vcs_instance (VCS host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- Archived repos are left out; archived=true lists them instead.\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. So if repo_id is provided, name is ignored.\n\nRepos are captured when attestations include a reference to a repo.\nThis happens automatically when using Kosli CLI v2.11.35 or higher.",
     "tags": ["Repos"],
     "parameters": [
       {
@@ -9774,10 +9992,22 @@
           "description": "Filter by tag key or key:value. Can be repeated, e.g. tag=team or tag=team:security.",
           "title": "Tag"
         }
+      },
+      {
+        "name": "archived",
+        "in": "query",
+        "required": false,
+        "description": "Return archived repos instead of live ones.",
+        "schema": {
+          "type": "boolean",
+          "description": "Return archived repos instead of live ones.",
+          "default": false,
+          "title": "Archived"
+        }
       }
     ],
     "requestBody": null,
-    "searchText": "list repos list repos for an organization.\n\nrepos are paginated.\n- the response includes pagination information and the list of repos.\n- the list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = a–z, the default; desc = z–a).\n- optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (vcs provider), repo_id (external repo id),\n  vcs_instance (vcs host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. so if repo_id is provided, name is ignored.\n\nrepos are captured when attestations include a reference to a repo.\nthis happens automatically when using kosli cli v2.11.35 or higher. get repos org repos"
+    "searchText": "list repos list repos for an organization.\n\nrepos are paginated.\n- the response includes pagination information and the list of repos.\n- the list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = a–z, the default; desc = z–a).\n- optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (vcs provider), repo_id (external repo id),\n  vcs_instance (vcs host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- archived repos are left out; archived=true lists them instead.\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. so if repo_id is provided, name is ignored.\n\nrepos are captured when attestations include a reference to a repo.\nthis happens automatically when using kosli cli v2.11.35 or higher. get repos org repos"
   },
   {
     "id": "list_service_account_api_keys",
@@ -10298,6 +10528,45 @@
     "searchText": "list trails for organization get a paginated list of trails for an organization based on filters provided as query parameters. get trails org trails"
   },
   {
+    "id": "mark_product_updates_seen",
+    "method": "POST",
+    "path": "/product-updates/{org}/seen",
+    "summary": "Mark product updates as seen",
+    "description": "**Beta** — the Product updates feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nMark the product updates the user was shown as seen, so they are no\nlonger unread for that user.",
+    "tags": ["Product Updates"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": [
+      {
+        "name": "body",
+        "required": true,
+        "description": "Request body (application/json)",
+        "schema": {
+          "properties": {
+            "ids": {
+              "items": {"type":"string"},
+              "type": "array",
+              "maxItems": 200,
+              "title": "Ids",
+              "description": "The ids of the updates the user was shown. An id of an update the organization cannot see is ignored."
+            }
+          },
+          "type": "object",
+          "required": ["ids"],
+          "title": "ProductUpdatesSeenInput"
+        }
+      }
+    ],
+    "searchText": "mark product updates as seen **beta** — the product updates feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nmark the product updates the user was shown as seen, so they are no\nlonger unread for that user. post product-updates org seen product updates"
+  },
+  {
     "id": "override_attestation",
     "method": "POST",
     "path": "/attestations/{org}/{flow_name}/trail/{trail_name}/override",
@@ -10568,7 +10837,7 @@
     "method": "PUT",
     "path": "/rego-policies/{org}/{identifier}",
     "summary": "Publish a version of a rego policy",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Store the next version of a policy, creating the policy when the identifier\nis new. The version is returned as `pending`: it is validated asynchronously,\nso read it back to learn whether it was accepted. A publish whose bundle and\ninput schema match the newest version returns that version and stores nothing,\nqueueing it for validation again while it is pending.",
     "tags": ["Rego Policies"],
     "parameters": [
       {
@@ -10629,7 +10898,55 @@
         }
       }
     ],
-    "searchText": "publish a version of a rego policy **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. put rego-policies org identifier rego policies"
+    "searchText": "publish a version of a rego policy store the next version of a policy, creating the policy when the identifier\nis new. the version is returned as `pending`: it is validated asynchronously,\nso read it back to learn whether it was accepted. a publish whose bundle and\ninput schema match the newest version returns that version and stores nothing,\nqueueing it for validation again while it is pending. put rego-policies org identifier rego policies"
+  },
+  {
+    "id": "record_repo_move",
+    "method": "PUT",
+    "path": "/repos/{org}/{repo}/moved-to",
+    "summary": "Record that a repo moved",
+    "description": "**Beta** — the Repo moves feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nRecord that the repo with internal `id` `{repo}` moved to the repo `target_id`, for example after moving it to a new VCS host. The target's builds, deployments and live artifacts then include this repo's. Nothing reported is changed.\n\nThe moved repo is left out of the repo list, its filter options and a lookup by name alone; a lookup by name and `provider`, or by `id`, still finds it. The repos that moved to this one move to the target too, so a move is never more than one hop; undoing this move later returns only this repo. Moving to a repo that has itself moved is refused. Undo with DELETE on the same path.",
+    "tags": ["Repos"],
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "path",
+        "required": true,
+        "description": "The repo's internal id (`id` in the repo response).",
+        "schema": {
+          "type": "string",
+          "description": "The repo's internal id (`id` in the repo response).",
+          "title": "Repo"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": [
+      {
+        "name": "body",
+        "required": true,
+        "description": "Request body (application/json)",
+        "schema": {
+          "properties": {
+            "target_id": {
+              "type": "string",
+              "title": "Target Id",
+              "description": "The `id` of the repo this repo moved to, e.g. the same repo at its new VCS host."
+            }
+          },
+          "type": "object",
+          "required": ["target_id"],
+          "title": "RepoMovedToPutInput"
+        }
+      }
+    ],
+    "searchText": "record that a repo moved **beta** — the repo moves feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nrecord that the repo with internal `id` `{repo}` moved to the repo `target_id`, for example after moving it to a new vcs host. the target's builds, deployments and live artifacts then include this repo's. nothing reported is changed.\n\nthe moved repo is left out of the repo list, its filter options and a lookup by name alone; a lookup by name and `provider`, or by `id`, still finds it. the repos that moved to this one move to the target too, so a move is never more than one hop; undoing this move later returns only this repo. moving to a repo that has itself moved is refused. undo with delete on the same path. put repos org repo moved-to repos"
   },
   {
     "id": "rename_environment",
@@ -11854,7 +12171,7 @@
     "method": "POST",
     "path": "/controls/{org}/{identifier}/unarchive",
     "summary": "Unarchive a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Return an archived control to the default control list, without making a version.\nUnarchiving a control that is not archived changes nothing. Only an org admin can\nunarchive.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -11873,14 +12190,104 @@
       }
     ],
     "requestBody": null,
-    "searchText": "unarchive a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. post controls org identifier unarchive controls"
+    "searchText": "unarchive a control return an archived control to the default control list, without making a version.\nunarchiving a control that is not archived changes nothing. only an org admin can\nunarchive. post controls org identifier unarchive controls"
+  },
+  {
+    "id": "unarchive_rego_policy",
+    "method": "POST",
+    "path": "/rego-policies/{org}/{identifier}/unarchive",
+    "summary": "Unarchive a rego policy",
+    "description": "Return an archived policy to the default policy list and record who\nunarchived it and when, without creating a version. Unarchiving a policy\nthat is not archived changes nothing. Only an org admin can unarchive.",
+    "tags": ["Rego Policies"],
+    "parameters": [
+      {
+        "name": "identifier",
+        "in": "path",
+        "required": true,
+        "description": "The policy's identifier, such as pr-approved, in any case",
+        "schema": {
+          "type": "string",
+          "description": "The policy's identifier, such as pr-approved, in any case",
+          "title": "Identifier"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "unarchive a rego policy return an archived policy to the default policy list and record who\nunarchived it and when, without creating a version. unarchiving a policy\nthat is not archived changes nothing. only an org admin can unarchive. post rego-policies org identifier unarchive rego policies"
+  },
+  {
+    "id": "unarchive_repo",
+    "method": "POST",
+    "path": "/repos/{org}/{repo}/unarchive",
+    "summary": "Unarchive a repo",
+    "description": "**Beta** — the Repo moves feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nReturn the archived repo with internal `id` `{repo}` to the repo list, clearing when and by whom it was archived. Unarchiving a repo that is not archived changes nothing.",
+    "tags": ["Repos"],
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "path",
+        "required": true,
+        "description": "The repo's internal id (`id` in the repo response).",
+        "schema": {
+          "type": "string",
+          "description": "The repo's internal id (`id` in the repo response).",
+          "title": "Repo"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "unarchive a repo **beta** — the repo moves feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nreturn the archived repo with internal `id` `{repo}` to the repo list, clearing when and by whom it was archived. unarchiving a repo that is not archived changes nothing. post repos org repo unarchive repos"
+  },
+  {
+    "id": "undo_repo_move",
+    "method": "DELETE",
+    "path": "/repos/{org}/{repo}/moved-to",
+    "summary": "Undo a repo move",
+    "description": "**Beta** — the Repo moves feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nUndo a move recorded with PUT on the same path: the repo with internal `id` `{repo}` reports its own builds and deployments again and reappears in the repo list. Undoing the move of a repo that has not moved changes nothing.",
+    "tags": ["Repos"],
+    "parameters": [
+      {
+        "name": "repo",
+        "in": "path",
+        "required": true,
+        "description": "The repo's internal id (`id` in the repo response).",
+        "schema": {
+          "type": "string",
+          "description": "The repo's internal id (`id` in the repo response).",
+          "title": "Repo"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "undo a repo move **beta** — the repo moves feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nundo a move recorded with put on the same path: the repo with internal `id` `{repo}` reports its own builds and deployments again and reappears in the repo list. undoing the move of a repo that has not moved changes nothing. delete repos org repo moved-to repos"
   },
   {
     "id": "update_control",
     "method": "PUT",
     "path": "/controls/{org}/{identifier}",
     "summary": "Update a control",
-    "description": "**Beta** — the Controls feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.",
+    "description": "Change the control's name, description or links, and give it a new version.\nFields left out of the request keep their values. Only an org admin can update a\ncontrol.",
     "tags": ["Controls"],
     "parameters": [
       {
@@ -11918,7 +12325,7 @@
         }
       }
     ],
-    "searchText": "update a control **beta** — the controls feature is in beta. requests from organizations without it enabled receive `403 forbidden`. put controls org identifier controls"
+    "searchText": "update a control change the control's name, description or links, and give it a new version.\nfields left out of the request keep their values. only an org admin can update a\ncontrol. put controls org identifier controls"
   },
   {
     "id": "update_environment",
