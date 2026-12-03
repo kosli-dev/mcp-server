@@ -5299,11 +5299,12 @@
         "name": "action_number",
         "in": "path",
         "required": true,
-        "description": "",
+        "description": "The number Kosli gave the action when it was created, as the `number` field of an action in the list shows it.",
         "schema": {
           "type": "integer",
           "maximum": 9223372036854776000,
           "minimum": -9223372036854776000,
+          "description": "The number Kosli gave the action when it was created, as the `number` field of an action in the list shows it.",
           "title": "Action Number"
         }
       },
@@ -5757,11 +5758,12 @@
         "name": "action_number",
         "in": "path",
         "required": true,
-        "description": "",
+        "description": "The number Kosli gave the action when it was created, as the `number` field of an action in the list shows it.",
         "schema": {
           "type": "integer",
           "maximum": 9223372036854776000,
           "minimum": -9223372036854776000,
+          "description": "The number Kosli gave the action when it was created, as the `number` field of an action in the list shows it.",
           "title": "Action Number"
         }
       },
@@ -10812,10 +10814,18 @@
             "original_attestation_type": {
               "anyOf": [
                 {"type":"string","enum":["generic","junit","snyk","pull_request","jira","sonar"]},
-                {"type":"string","pattern":"^custom:.*$"},
+                {"type":"string","pattern":"^custom:.+$"},
                 {"type":"string","pattern":"^system:.*$"}
               ],
               "title": "Original Attestation Type"
+            },
+            "control": {
+              "anyOf": [
+                {"type":"string","maxLength":256,"pattern":"^[a-zA-Z0-9\\-._~]+$"},
+                {"type":"null"}
+              ],
+              "title": "Control",
+              "description": "The control the overridden decision is for. Give it when the decision was never reported, as there is then no decision to take it from. An override of any other type of attestation names none."
             }
           },
           "additionalProperties": false,
@@ -12385,6 +12395,187 @@
       }
     ],
     "searchText": "update environment update an existing environment for an organization. only fields present in the\nrequest body are updated; omitted fields are left unchanged. unlike the put\nendpoint, an empty string for description will clear the description. patch environments org env_name environments"
+  },
+  {
+    "id": "update_environment_action",
+    "method": "PUT",
+    "path": "/actions/{org}/environments/{action_number}",
+    "summary": "Update environment action",
+    "description": "Replace the name, environments, triggers and targets of the environment\naction with this number. The action keeps its number, where\n`PUT /actions/{org}/environments` creates a new action unless the payload\ncarries the Slack context of an existing one.",
+    "tags": ["Actions"],
+    "parameters": [
+      {
+        "name": "action_number",
+        "in": "path",
+        "required": true,
+        "description": "The number Kosli gave the action when it was created, as the `number` field of an action in the list shows it.",
+        "schema": {
+          "type": "integer",
+          "maximum": 9223372036854776000,
+          "minimum": -9223372036854776000,
+          "description": "The number Kosli gave the action when it was created, as the `number` field of an action in the list shows it.",
+          "title": "Action Number"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": [
+      {
+        "name": "body",
+        "required": true,
+        "description": "Request body (application/json)",
+        "schema": {
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9\\.\\-_~/]*$",
+              "title": "Name",
+              "examples": ["production-action"]
+            },
+            "targets": {
+              "items": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "type": {"type":"string","const":"SLACK","title":"Type","default":"SLACK"},
+                      "last_success_at": {
+                        "anyOf": [{"type":"number"},{"type":"null"}],
+                        "title": "Last Success At"
+                      },
+                      "last_failure_at": {
+                        "anyOf": [{"type":"number"},{"type":"null"}],
+                        "title": "Last Failure At"
+                      },
+                      "webhook": {"type":"string","pattern":"^https://","title":"Webhook"},
+                      "context": {
+                        "anyOf": [
+                          {
+                            "properties": {
+                              "channel_id": {"type":"string","title":"Channel Id"},
+                              "channel_name": {"type":"string","title":"Channel Name"},
+                              "team_id": {"type":"string","title":"Team Id"}
+                            },
+                            "type": "object",
+                            "required": ["channel_id","channel_name","team_id"],
+                            "title": "SlackAppContext"
+                          },
+                          {"type":"null"}
+                        ]
+                      }
+                    },
+                    "type": "object",
+                    "required": ["webhook"],
+                    "title": "SlackActionTarget"
+                  },
+                  {
+                    "properties": {
+                      "type": {"type":"string","const":"WEBHOOK","title":"Type","default":"WEBHOOK"},
+                      "last_success_at": {
+                        "anyOf": [{"type":"number"},{"type":"null"}],
+                        "title": "Last Success At"
+                      },
+                      "last_failure_at": {
+                        "anyOf": [{"type":"number"},{"type":"null"}],
+                        "title": "Last Failure At"
+                      },
+                      "webhook": {"type":"string","pattern":"^https://","title":"Webhook"},
+                      "payload_version": {
+                        "type": "string",
+                        "const": "1.0",
+                        "title": "Payload Version",
+                        "default": "1.0"
+                      }
+                    },
+                    "type": "object",
+                    "required": ["webhook"],
+                    "title": "WebhookActionTarget"
+                  },
+                  {
+                    "properties": {
+                      "type": {"type":"string","const":"EMAIL","title":"Type","default":"EMAIL"},
+                      "last_success_at": {
+                        "anyOf": [{"type":"number"},{"type":"null"}],
+                        "title": "Last Success At"
+                      },
+                      "last_failure_at": {
+                        "anyOf": [{"type":"number"},{"type":"null"}],
+                        "title": "Last Failure At"
+                      },
+                      "emails": {
+                        "items": {"type":"string","format":"email"},
+                        "type": "array",
+                        "title": "Emails"
+                      }
+                    },
+                    "type": "object",
+                    "required": ["emails"],
+                    "title": "EmailActionTarget"
+                  },
+                  {
+                    "properties": {
+                      "type": {"type":"string","enum":["SLACK","EMAIL","WEBHOOK"],"title":"Type"},
+                      "config": {"additionalProperties":true,"type":"object","title":"Config"},
+                      "context": {
+                        "anyOf": [
+                          {
+                            "properties": {
+                              "channel_id": {"type":"string","title":"Channel Id"},
+                              "channel_name": {"type":"string","title":"Channel Name"},
+                              "team_id": {"type":"string","title":"Team Id"}
+                            },
+                            "type": "object",
+                            "required": ["channel_id","channel_name","team_id"],
+                            "title": "SlackAppContext"
+                          },
+                          {"type":"null"}
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": ["type","config"],
+                    "title": "NestedConfigActionTarget",
+                    "description": "The pre-v2 target shape, with the type's own fields nested under `config`.\n\nStill sent by the Slack app and by older callers, so it stays part of the\npublished contract instead of being accepted as an untyped object."
+                  }
+                ]
+              },
+              "type": "array",
+              "title": "Targets"
+            },
+            "type": {"type":"string","const":"env","title":"Type","default":"env"},
+            "environments": {"items":{"type":"string"},"type":"array","title":"Environments"},
+            "triggers": {
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ON_STARTED_ARTIFACT",
+                  "ON_EXITED_ARTIFACT",
+                  "ON_SCALED_ARTIFACT",
+                  "ON_ALLOWED_ARTIFACT",
+                  "ON_NON_COMPLIANT_ENV",
+                  "ON_COMPLIANT_ENV"
+                ]
+              },
+              "type": "array",
+              "title": "Triggers",
+              "description": "The events that fire this action. Each value is shown in the UI under a different label:\n\n- `ON_STARTED_ARTIFACT` (Artifact Start): an artifact starts running in the environment.\n- `ON_EXITED_ARTIFACT` (Artifact Stop): an artifact stops running.\n- `ON_SCALED_ARTIFACT` (Artifact changed): a running artifact becomes compliant or non-compliant, or gains new provenance. It does not fire when an artifact starts, so it is not a deployment trigger. The name is historical; scaling events are no longer recorded.\n- `ON_ALLOWED_ARTIFACT` (Artifact allow-listing): an artifact is added to the allow-list.\n- `ON_COMPLIANT_ENV` (Environment becomes compliant): the environment as a whole flips to compliant.\n- `ON_NON_COMPLIANT_ENV` (Environment becomes non-compliant): the environment as a whole flips to non-compliant.",
+              "examples": [["ON_STARTED_ARTIFACT","ON_NON_COMPLIANT_ENV"]]
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": ["name","targets","environments","triggers"],
+          "title": "EnvActionPutInput"
+        }
+      }
+    ],
+    "searchText": "update environment action replace the name, environments, triggers and targets of the environment\naction with this number. the action keeps its number, where\n`put /actions/{org}/environments` creates a new action unless the payload\ncarries the slack context of an existing one. put actions org environments action_number actions"
   },
   {
     "id": "update_environment_notification",
