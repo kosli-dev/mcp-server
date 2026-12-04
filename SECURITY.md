@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release gets fixes. The `.mcpb` bundle does not auto-update, so reinstall from Releases first.
+Only the latest release gets fixes. The `.mcpb` bundle does not auto-update, so reinstall from [Releases](https://github.com/kosli-dev/mcp-server/releases) first.
 
 If you find a problem in an older release, check the latest one first.
 
