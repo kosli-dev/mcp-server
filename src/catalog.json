@@ -4955,7 +4955,7 @@
     "method": "POST",
     "path": "/user/api-keys",
     "summary": "Create a personal API key",
-    "description": "Create a personal API key for the authenticated user. The key value is only\nreturned once. A key created with another API key is revoked along with it,\nand expires no later than it.",
+    "description": "Create a personal API key for the authenticated user. The key value is only\nreturned once. A key created with another API key is revoked along with it,\nand expires no later than it. A request made with an access token cannot\ncreate, rotate or revoke a key.",
     "tags": ["User"],
     "parameters": [],
     "requestBody": [
@@ -4981,7 +4981,7 @@
         }
       }
     ],
-    "searchText": "create a personal api key create a personal api key for the authenticated user. the key value is only\nreturned once. a key created with another api key is revoked along with it,\nand expires no later than it. post user api-keys user"
+    "searchText": "create a personal api key create a personal api key for the authenticated user. the key value is only\nreturned once. a key created with another api key is revoked along with it,\nand expires no later than it. a request made with an access token cannot\ncreate, rotate or revoke a key. post user api-keys user"
   },
   {
     "id": "create_service_account",
@@ -6789,6 +6789,25 @@
     ],
     "requestBody": null,
     "searchText": "get organization get a specific org. get organizations org organizations"
+  },
+  {
+    "id": "get_organization_settings",
+    "method": "GET",
+    "path": "/organizations/{org}/settings",
+    "summary": "Get organization settings",
+    "description": "Get the org's settings, such as whether it refuses personal API keys.\nAdmins only.",
+    "tags": ["Organizations"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "get organization settings get the org's settings, such as whether it refuses personal api keys.\nadmins only. get organizations org settings organizations"
   },
   {
     "id": "get_personal_api_key",
@@ -10791,7 +10810,11 @@
               "title": "External Urls",
               "description": "Links to external evidence, keyed by a label of your choosing"
             },
-            "attachment_upload_id": {"type":"null","title":"Attachment Upload Id"},
+            "attachment_upload_id": {
+              "type": "null",
+              "title": "Attachment Upload Id",
+              "description": "Refused if given: an override carries no attachment"
+            },
             "annotations": {
               "anyOf": [
                 {"patternProperties":{"^[A-Za-z0-9_]+$":{"type":"string"}},"type":"object"},
@@ -11966,7 +11989,7 @@
     "method": "POST",
     "path": "/user/api-keys/{key_id}/rotate",
     "summary": "Rotate a personal API key",
-    "description": "Rotate a personal API key. A new key is generated immediately. The old key\nremains valid for `grace_period_hours` (default 24) to allow time to update\ndependent systems. The new key value is only returned once. A request made\nwith an API key can rotate only that key and keys created with it, and\ncannot extend the rotated key's expiry past its own.",
+    "description": "Rotate a personal API key. A new key is generated immediately. The old key\nremains valid for `grace_period_hours` (default 24) to allow time to update\ndependent systems. The new key value is only returned once. A request made\nwith an API key can rotate only that key and keys created with it, and\ncannot extend the rotated key's expiry past its own. A request made with\nan access token cannot rotate a key.",
     "tags": ["User"],
     "parameters": [
       {
@@ -12010,7 +12033,7 @@
         }
       }
     ],
-    "searchText": "rotate a personal api key rotate a personal api key. a new key is generated immediately. the old key\nremains valid for `grace_period_hours` (default 24) to allow time to update\ndependent systems. the new key value is only returned once. a request made\nwith an api key can rotate only that key and keys created with it, and\ncannot extend the rotated key's expiry past its own. post user api-keys key_id rotate user"
+    "searchText": "rotate a personal api key rotate a personal api key. a new key is generated immediately. the old key\nremains valid for `grace_period_hours` (default 24) to allow time to update\ndependent systems. the new key value is only returned once. a request made\nwith an api key can rotate only that key and keys created with it, and\ncannot extend the rotated key's expiry past its own. a request made with\nan access token cannot rotate a key. post user api-keys key_id rotate user"
   },
   {
     "id": "rotate_service_account_api_key",
@@ -12756,6 +12779,71 @@
       }
     ],
     "searchText": "update environment notification update a specific environments-notification for an org. put organizations org environments_notifications notification_number organizations"
+  },
+  {
+    "id": "update_organization_settings",
+    "method": "PATCH",
+    "path": "/organizations/{org}/settings",
+    "summary": "Update organization settings",
+    "description": "Change the settings given in the body and keep the rest, then return them\nall. Turning on refuse_personal_api_keys makes every personal API key get\na 403 on the org, so only service account keys can act on it. Turning on\npersonal_api_key_cutoff_enabled refuses only the personal API keys issued\nbefore personal_api_key_cutoff. A change that is refused stores nothing.\nAdmins only.",
+    "tags": ["Organizations"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": [
+      {
+        "name": "body",
+        "required": true,
+        "description": "Request body (application/json)",
+        "schema": {
+          "properties": {
+            "refuse_personal_api_keys": {
+              "anyOf": [{"type":"boolean"},{"type":"null"}],
+              "title": "Refuse Personal Api Keys",
+              "description": "Refuse personal API keys on the organization, so only service account keys can act on it. Leave it out to keep the current value."
+            },
+            "personal_api_key_cutoff": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "issued_on_or_after": {
+                      "anyOf": [{"type":"string","format":"date"},{"type":"null"}],
+                      "title": "Issued On Or After",
+                      "description": "Refuse personal API keys issued before the start of this day, in UTC, as YYYY-MM-DD. It can be today or up to 60 days back. Give this or issued_within_days."
+                    },
+                    "issued_within_days": {
+                      "anyOf": [{"type":"integer","maximum":3650,"minimum":1},{"type":"null"}],
+                      "title": "Issued Within Days",
+                      "description": "Refuse personal API keys issued more than this many days ago. Give this or issued_on_or_after."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "title": "PersonalApiKeyCutoffInput"
+                },
+                {"type":"null"}
+              ],
+              "description": "Replace the cut-off for personal API keys. Leave it out to keep the current one. A saved cut-off can't be cleared: turn it off instead."
+            },
+            "personal_api_key_cutoff_enabled": {
+              "anyOf": [{"type":"boolean"},{"type":"null"}],
+              "title": "Personal Api Key Cutoff Enabled",
+              "description": "Turn the cut-off on or off. Turning it on needs a cut-off, saved before or sent with it. Leave it out to keep the current value."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "title": "OrganizationSettingsPatchInput"
+        }
+      }
+    ],
+    "searchText": "update organization settings change the settings given in the body and keep the rest, then return them\nall. turning on refuse_personal_api_keys makes every personal api key get\na 403 on the org, so only service account keys can act on it. turning on\npersonal_api_key_cutoff_enabled refuses only the personal api keys issued\nbefore personal_api_key_cutoff. a change that is refused stores nothing.\nadmins only. patch organizations org settings organizations"
   },
   {
     "id": "update_service_account",
