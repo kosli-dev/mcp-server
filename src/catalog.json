@@ -667,7 +667,7 @@
             },
             "attachment_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Attachment File",
@@ -976,7 +976,7 @@
             },
             "attachment_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Attachment File",
@@ -1303,7 +1303,7 @@
             },
             "attachment_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Attachment File",
@@ -1657,7 +1657,7 @@
             },
             "attachment_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Attachment File",
@@ -2207,7 +2207,7 @@
             },
             "attachment_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Attachment File",
@@ -2730,7 +2730,7 @@
             },
             "attachment_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Attachment File",
@@ -3108,7 +3108,7 @@
             },
             "attachment_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Attachment File",
@@ -3404,7 +3404,7 @@
             },
             "attachment_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Attachment File",
@@ -4075,7 +4075,7 @@
             },
             "type_schema": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Type Schema",
@@ -4715,7 +4715,7 @@
             },
             "template_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Template File",
@@ -4935,7 +4935,7 @@
             },
             "policy_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Policy File",
@@ -4955,7 +4955,7 @@
     "method": "POST",
     "path": "/user/api-keys",
     "summary": "Create a personal API key",
-    "description": "Create a personal API key for the authenticated user. The key value is only\nreturned once. A key created with another API key is revoked along with it,\nand expires no later than it.",
+    "description": "Create a personal API key for the authenticated user. The key value is only\nreturned once. A key created with another API key is revoked along with it,\nand expires no later than it. A request made with an access token cannot\ncreate, rotate or revoke a key.",
     "tags": ["User"],
     "parameters": [],
     "requestBody": [
@@ -4981,7 +4981,7 @@
         }
       }
     ],
-    "searchText": "create a personal api key create a personal api key for the authenticated user. the key value is only\nreturned once. a key created with another api key is revoked along with it,\nand expires no later than it. post user api-keys user"
+    "searchText": "create a personal api key create a personal api key for the authenticated user. the key value is only\nreturned once. a key created with another api key is revoked along with it,\nand expires no later than it. a request made with an access token cannot\ncreate, rotate or revoke a key. post user api-keys user"
   },
   {
     "id": "create_service_account",
@@ -5079,6 +5079,86 @@
       }
     ],
     "searchText": "create an api key for a service account create a new api key for a service account. the key value is only returned once. post service-accounts org name api-keys service accounts"
+  },
+  {
+    "id": "create_service_account_trust_rule",
+    "method": "POST",
+    "path": "/service-accounts/{org}/{name}/trust-rules",
+    "summary": "Create a trust rule for a service account",
+    "description": "Let identity tokens from one issuer act as the service account. A token\nmatches the rule when its issuer is the rule's and it carries every claim\nthe rule names with exactly the value given. A rule must name the claim\n`sub`, which says who the caller is, and may name others beside it: a rule\non another claim alone could match callers its author never meant.\nAn access token given under the rule lasts five minutes, unless the rule\nsets `max_duration_seconds`: a workload may then ask the token endpoint\nfor a token of up to that length, with `duration_seconds`.\nOnly an admin of the organization may create one.",
+    "tags": ["Service Accounts"],
+    "parameters": [
+      {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "Name of the service account.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9\\-]+$",
+          "description": "Name of the service account.",
+          "title": "Name"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": [
+      {
+        "name": "body",
+        "required": true,
+        "description": "Request body (application/json)",
+        "schema": {
+          "properties": {
+            "issuer": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^https://(?:[A-Za-z0-9-]+\\.)+[A-Za-z][A-Za-z0-9-]*(?::\\d{1,5})?(?:/[^\\s?#]*)?$",
+              "title": "Issuer",
+              "description": "The issuer of the identity tokens the rule trusts: the `iss` claim of a token. It is an https URL that names its host by a domain name, with no credentials, query or fragment, and it is compared exactly as written.",
+              "examples": ["https://token.actions.githubusercontent.com"]
+            },
+            "claims": {
+              "additionalProperties": {"type":"string","maxLength":1024,"minLength":1},
+              "propertyNames": {"maxLength":128,"minLength":1},
+              "type": "object",
+              "maxLength": 20,
+              "title": "Claims",
+              "description": "The claims a token must carry, each with exactly the value given. One of them must be `sub`, the claim that says who the caller is, and there may be others beside it, at most 20 in all. A token that lacks one of them, or carries another value for it, does not match.",
+              "examples": [
+                {"sub":"arn:aws:iam::111111111111:role/cloud-capture"},
+                {"repository":"kosli-dev/server","sub":"repo:kosli-dev/server:ref:refs/heads/main"}
+              ]
+            },
+            "max_duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 3600,
+                  "minimum": 60,
+                  "description": "The longest access token the rule may yield, in seconds, from 60 to 3600. A workload that asks for a longer one is refused. A rule that sets no limit yields tokens of 300 seconds at most.",
+                  "examples": [900]
+                },
+                {"type":"null"}
+              ],
+              "title": "Max Duration Seconds",
+              "description": "The longest access token the rule may yield, in seconds, from 60 to 3600. A workload that asks for a longer one is refused. A rule that sets no limit yields tokens of 300 seconds at most."
+            }
+          },
+          "type": "object",
+          "required": ["issuer","claims"],
+          "title": "TrustRulePostInput"
+        }
+      }
+    ],
+    "searchText": "create a trust rule for a service account let identity tokens from one issuer act as the service account. a token\nmatches the rule when its issuer is the rule's and it carries every claim\nthe rule names with exactly the value given. a rule must name the claim\n`sub`, which says who the caller is, and may name others beside it: a rule\non another claim alone could match callers its author never meant.\nan access token given under the rule lasts five minutes, unless the rule\nsets `max_duration_seconds`: a workload may then ask the token endpoint\nfor a token of up to that length, with `duration_seconds`.\nonly an admin of the organization may create one. post service-accounts org name trust-rules service accounts"
   },
   {
     "id": "create_trail",
@@ -5272,7 +5352,7 @@
             },
             "template_file": {
               "anyOf": [
-                {"type":"string","contentMediaType":"application/octet-stream"},
+                {"type":"string","format":"binary","contentMediaType":"application/octet-stream"},
                 {"type":"null"}
               ],
               "title": "Template File",
@@ -5470,6 +5550,50 @@
     "searchText": "revoke an api key for a service account revoke an api key for a service account. delete service-accounts org name api-keys key_id service accounts"
   },
   {
+    "id": "delete_service_account_trust_rule",
+    "method": "DELETE",
+    "path": "/service-accounts/{org}/{name}/trust-rules/{rule_id}",
+    "summary": "Delete a trust rule for a service account",
+    "description": "Delete a trust rule, so that no new access token is issued because of it.\nAccess tokens already issued are not cancelled: each stays valid until it\nexpires, a few minutes after it was issued. Only an admin of the\norganization may delete a rule.",
+    "tags": ["Service Accounts"],
+    "parameters": [
+      {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "Name of the service account.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9\\-]+$",
+          "description": "Name of the service account.",
+          "title": "Name"
+        }
+      },
+      {
+        "name": "rule_id",
+        "in": "path",
+        "required": true,
+        "description": "The id of the trust rule to delete.",
+        "schema": {
+          "type": "string",
+          "description": "The id of the trust rule to delete.",
+          "title": "Rule Id"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "delete a trust rule for a service account delete a trust rule, so that no new access token is issued because of it.\naccess tokens already issued are not cancelled: each stays valid until it\nexpires, a few minutes after it was issued. only an admin of the\norganization may delete a rule. delete service-accounts org name trust-rules rule_id service accounts"
+  },
+  {
     "id": "detach_environment_policy",
     "method": "DELETE",
     "path": "/environments/{org}/{env_name}/policies",
@@ -5611,7 +5735,7 @@
     "method": "GET",
     "path": "/trails/{org}/{flow_name}/{trail_name}/audit_package",
     "summary": "Download trail audit package",
-    "description": "Download the full trail audit package (same content as the app “Download Full Audit Package”).",
+    "description": "Download the full trail audit package (same content as the app \"Download Full\nAudit Package\").",
     "tags": ["Trails"],
     "parameters": [
       {
@@ -5647,7 +5771,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "download trail audit package download the full trail audit package (same content as the app “download full audit package”). get trails org flow_name trail_name audit_package trails"
+    "searchText": "download trail audit package download the full trail audit package (same content as the app \"download full\naudit package\"). get trails org flow_name trail_name audit_package trails"
   },
   {
     "id": "download_trail_audit_pdf",
@@ -6791,6 +6915,25 @@
     "searchText": "get organization get a specific org. get organizations org organizations"
   },
   {
+    "id": "get_organization_settings",
+    "method": "GET",
+    "path": "/organizations/{org}/settings",
+    "summary": "Get organization settings",
+    "description": "Get the org's settings, such as whether it refuses personal API keys.\nAdmins only.",
+    "tags": ["Organizations"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "get organization settings get the org's settings, such as whether it refuses personal api keys.\nadmins only. get organizations org settings organizations"
+  },
+  {
     "id": "get_personal_api_key",
     "method": "GET",
     "path": "/user/api-keys/{key_id}",
@@ -7118,7 +7261,7 @@
     "method": "GET",
     "path": "/repos/{org}/live-artifacts/{repo_name}",
     "summary": "Get live artifacts for a repo",
-    "description": "Get the live status of artifacts from a repository across all environments.\n\nReturns a `RepoLiveStatusResponse` object that includes:\n- `_embedded.environments`: environments that currently have running artifacts from this repo\n- `_embedded.artifacts`: the corresponding artifacts for those environments\n- `live_artifacts`: a flattened view of currently running artifacts, including each artifact's\n  compliance status, fingerprint, commit SHA, and start timestamp.\n\nRepo names are not unique within an org, so pass `id` to resolve an exact repo.\nOtherwise, if multiple repos share the same name across different VCS providers, use the\n`provider` parameter to disambiguate; without either, the most recently created match is used.",
+    "description": "Get the live status of artifacts from a repository across all environments.\n\nReturns a `RepoLiveStatusResponse` object that includes:\n- `_embedded.environments`: environments that currently have running artifacts\n  from this repo\n- `_embedded.artifacts`: the corresponding artifacts for those environments\n- `live_artifacts`: a flattened view of currently running artifacts, including\n  each artifact's compliance status, fingerprint, commit SHA, and start\n  timestamp.\n\nRepo names are not unique within an org, so pass `id` to resolve an exact repo.\nOtherwise, if multiple repos share the same name across different VCS providers,\nuse the `provider` parameter to disambiguate; without either, the most recently\ncreated match is used.",
     "tags": ["Repos"],
     "parameters": [
       {
@@ -7177,7 +7320,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get live artifacts for a repo get the live status of artifacts from a repository across all environments.\n\nreturns a `repolivestatusresponse` object that includes:\n- `_embedded.environments`: environments that currently have running artifacts from this repo\n- `_embedded.artifacts`: the corresponding artifacts for those environments\n- `live_artifacts`: a flattened view of currently running artifacts, including each artifact's\n  compliance status, fingerprint, commit sha, and start timestamp.\n\nrepo names are not unique within an org, so pass `id` to resolve an exact repo.\notherwise, if multiple repos share the same name across different vcs providers, use the\n`provider` parameter to disambiguate; without either, the most recently created match is used. get repos org live-artifacts repo_name repos"
+    "searchText": "get live artifacts for a repo get the live status of artifacts from a repository across all environments.\n\nreturns a `repolivestatusresponse` object that includes:\n- `_embedded.environments`: environments that currently have running artifacts\n  from this repo\n- `_embedded.artifacts`: the corresponding artifacts for those environments\n- `live_artifacts`: a flattened view of currently running artifacts, including\n  each artifact's compliance status, fingerprint, commit sha, and start\n  timestamp.\n\nrepo names are not unique within an org, so pass `id` to resolve an exact repo.\notherwise, if multiple repos share the same name across different vcs providers,\nuse the `provider` parameter to disambiguate; without either, the most recently\ncreated match is used. get repos org live-artifacts repo_name repos"
   },
   {
     "id": "get_service_account",
@@ -7249,7 +7392,7 @@
     "method": "GET",
     "path": "/snapshots/{org}/{env_name}/{snapshot_expression}",
     "summary": "Get snapshot",
-    "description": "Get a snapshot for an environment.\n\n`snapshot_expression` can be specified as follows:\n- `N`: the Nth snapshot, counting from 1. Negative values count from the latest snapshot i.e. -1 is the latest snapshot.\n    example: 42\n- `~N`: the Nth snapshot behind the latest, at the time of the request\n    example: ~5\n- `@{YYYY-MM-DDTHH:MM:SS}`: the snapshot at specific moment in time in UTC\n    example: @{2023-10-02T12:00:00}\n- `@{N.<hours|days|weeks|months>.ago}`: the snapshot at a time relative to the time of the request. N is a positive integer.\n    example: @{2.hours.ago}\n- `@{now}`: the snapshot at the time of the request\n    example: @{now}",
+    "description": "Get a snapshot for an environment.\n\n`snapshot_expression` can be specified as follows:\n- `N`: the Nth snapshot, counting from 1. Negative values count from the latest\n  snapshot i.e. -1 is the latest snapshot.\n    example: 42\n- `~N`: the Nth snapshot behind the latest, at the time of the request\n    example: ~5\n- `@{YYYY-MM-DDTHH:MM:SS}`: the snapshot at specific moment in time in UTC\n    example: @{2023-10-02T12:00:00}\n- `@{N.<hours|days|weeks|months>.ago}`: the snapshot at a time relative to the\n  time of the request. N is a positive integer.\n    example: @{2.hours.ago}\n- `@{now}`: the snapshot at the time of the request\n    example: @{now}",
     "tags": ["Snapshots"],
     "parameters": [
       {
@@ -7285,7 +7428,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "get snapshot get a snapshot for an environment.\n\n`snapshot_expression` can be specified as follows:\n- `n`: the nth snapshot, counting from 1. negative values count from the latest snapshot i.e. -1 is the latest snapshot.\n    example: 42\n- `~n`: the nth snapshot behind the latest, at the time of the request\n    example: ~5\n- `@{yyyy-mm-ddthh:mm:ss}`: the snapshot at specific moment in time in utc\n    example: @{2023-10-02t12:00:00}\n- `@{n.<hours|days|weeks|months>.ago}`: the snapshot at a time relative to the time of the request. n is a positive integer.\n    example: @{2.hours.ago}\n- `@{now}`: the snapshot at the time of the request\n    example: @{now} get snapshots org env_name snapshot_expression snapshots"
+    "searchText": "get snapshot get a snapshot for an environment.\n\n`snapshot_expression` can be specified as follows:\n- `n`: the nth snapshot, counting from 1. negative values count from the latest\n  snapshot i.e. -1 is the latest snapshot.\n    example: 42\n- `~n`: the nth snapshot behind the latest, at the time of the request\n    example: ~5\n- `@{yyyy-mm-ddthh:mm:ss}`: the snapshot at specific moment in time in utc\n    example: @{2023-10-02t12:00:00}\n- `@{n.<hours|days|weeks|months>.ago}`: the snapshot at a time relative to the\n  time of the request. n is a positive integer.\n    example: @{2.hours.ago}\n- `@{now}`: the snapshot at the time of the request\n    example: @{now} get snapshots org env_name snapshot_expression snapshots"
   },
   {
     "id": "get_trail",
@@ -9849,7 +9992,7 @@
     "method": "GET",
     "path": "/repos/{org}",
     "summary": "List repos",
-    "description": "List repos for an organization.\n\nRepos are paginated.\n- The response includes pagination information and the list of repos.\n- The list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = A–Z, the default; desc = Z–A).\n- Optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (VCS provider), repo_id (external repo ID),\n  vcs_instance (VCS host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- Archived repos are left out; archived=true lists them instead.\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. So if repo_id is provided, name is ignored.\n\nRepos are captured when attestations include a reference to a repo.\nThis happens automatically when using Kosli CLI v2.11.35 or higher.",
+    "description": "List repos for an organization.\n\nRepos are paginated.\n- The response includes pagination information and the list of repos.\n- The list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = A–Z, the default; desc = Z–A).\n- Optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (VCS provider), repo_id (external repo ID),\n  vcs_instance (VCS host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- Archived repos are left out; archived=true lists them instead.\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. So if\n  repo_id is provided, name is ignored.\n\nRepos are captured when attestations include a reference to a repo.\nThis happens automatically when using Kosli CLI v2.11.35 or higher.",
     "tags": ["Repos"],
     "parameters": [
       {
@@ -10009,7 +10152,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list repos list repos for an organization.\n\nrepos are paginated.\n- the response includes pagination information and the list of repos.\n- the list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = a–z, the default; desc = z–a).\n- optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (vcs provider), repo_id (external repo id),\n  vcs_instance (vcs host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- archived repos are left out; archived=true lists them instead.\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. so if repo_id is provided, name is ignored.\n\nrepos are captured when attestations include a reference to a repo.\nthis happens automatically when using kosli cli v2.11.35 or higher. get repos org repos"
+    "searchText": "list repos list repos for an organization.\n\nrepos are paginated.\n- the response includes pagination information and the list of repos.\n- the list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = a–z, the default; desc = z–a).\n- optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (vcs provider), repo_id (external repo id),\n  vcs_instance (vcs host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- archived repos are left out; archived=true lists them instead.\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. so if\n  repo_id is provided, name is ignored.\n\nrepos are captured when attestations include a reference to a repo.\nthis happens automatically when using kosli cli v2.11.35 or higher. get repos org repos"
   },
   {
     "id": "list_service_account_api_keys",
@@ -10036,6 +10179,39 @@
     ],
     "requestBody": null,
     "searchText": "list api keys for a service account list all active api keys for a service account. get service-accounts org name api-keys service accounts"
+  },
+  {
+    "id": "list_service_account_trust_rules",
+    "method": "GET",
+    "path": "/service-accounts/{org}/{name}/trust-rules",
+    "summary": "List trust rules for a service account",
+    "description": "List the trust rules on a service account, the oldest first. A trust rule\nlets a workload act as the service account without an API key: the workload\npresents an identity token from its own platform, and the rule says which\nissuer and which claims that token must carry. Only an admin of the\norganization may list them.",
+    "tags": ["Service Accounts"],
+    "parameters": [
+      {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "Name of the service account.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9\\-]+$",
+          "description": "Name of the service account.",
+          "title": "Name"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list trust rules for a service account list the trust rules on a service account, the oldest first. a trust rule\nlets a workload act as the service account without an api key: the workload\npresents an identity token from its own platform, and the rule says which\nissuer and which claims that token must carry. only an admin of the\norganization may list them. get service-accounts org name trust-rules service accounts"
   },
   {
     "id": "list_service_accounts",
@@ -10144,11 +10320,11 @@
     "method": "GET",
     "path": "/attestations/system-attestation-types",
     "summary": "List system attestation types",
-    "description": "List all registered system attestation types with their per-version attestation_data schemas.",
+    "description": "List all registered system attestation types with their per-version\nattestation_data schemas.",
     "tags": ["Attestation"],
     "parameters": [],
     "requestBody": null,
-    "searchText": "list system attestation types list all registered system attestation types with their per-version attestation_data schemas. get attestations system-attestation-types attestation"
+    "searchText": "list system attestation types list all registered system attestation types with their per-version\nattestation_data schemas. get attestations system-attestation-types attestation"
   },
   {
     "id": "list_trail_events",
@@ -10454,7 +10630,7 @@
     "method": "GET",
     "path": "/trails/{org}",
     "summary": "List trails for organization",
-    "description": "Get a paginated list of trails for an organization based on filters provided as query parameters.",
+    "description": "Get a paginated list of trails for an organization based on filters provided as\nquery parameters.",
     "tags": ["Trails"],
     "parameters": [
       {
@@ -10527,7 +10703,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list trails for organization get a paginated list of trails for an organization based on filters provided as query parameters. get trails org trails"
+    "searchText": "list trails for organization get a paginated list of trails for an organization based on filters provided as\nquery parameters. get trails org trails"
   },
   {
     "id": "mark_product_updates_seen",
@@ -10791,7 +10967,11 @@
               "title": "External Urls",
               "description": "Links to external evidence, keyed by a label of your choosing"
             },
-            "attachment_upload_id": {"type":"null","title":"Attachment Upload Id"},
+            "attachment_upload_id": {
+              "type": "null",
+              "title": "Attachment Upload Id",
+              "description": "Refused if given: an override carries no attachment"
+            },
             "annotations": {
               "anyOf": [
                 {"patternProperties":{"^[A-Za-z0-9_]+$":{"type":"string"}},"type":"object"},
@@ -11014,7 +11194,7 @@
     "method": "PUT",
     "path": "/flows/{org}/{flow_name}/rename",
     "summary": "Rename flow",
-    "description": "Rename a flow.\nThe flow will remain available under its old name until that name is taken by another flow.",
+    "description": "Rename a flow.\nThe flow will remain available under its old name until that name is taken by\nanother flow.",
     "tags": ["Flows"],
     "parameters": [
       {
@@ -11057,7 +11237,7 @@
         }
       }
     ],
-    "searchText": "rename flow rename a flow.\nthe flow will remain available under its old name until that name is taken by another flow. put flows org flow_name rename flows"
+    "searchText": "rename flow rename a flow.\nthe flow will remain available under its old name until that name is taken by\nanother flow. put flows org flow_name rename flows"
   },
   {
     "id": "report_azure_apps_environment",
@@ -11966,7 +12146,7 @@
     "method": "POST",
     "path": "/user/api-keys/{key_id}/rotate",
     "summary": "Rotate a personal API key",
-    "description": "Rotate a personal API key. A new key is generated immediately. The old key\nremains valid for `grace_period_hours` (default 24) to allow time to update\ndependent systems. The new key value is only returned once. A request made\nwith an API key can rotate only that key and keys created with it, and\ncannot extend the rotated key's expiry past its own.",
+    "description": "Rotate a personal API key. A new key is generated immediately. The old key\nremains valid for `grace_period_hours` (default 24) to allow time to update\ndependent systems. The new key value is only returned once. A request made\nwith an API key can rotate only that key and keys created with it, and\ncannot extend the rotated key's expiry past its own. A request made with\nan access token cannot rotate a key.",
     "tags": ["User"],
     "parameters": [
       {
@@ -12010,7 +12190,7 @@
         }
       }
     ],
-    "searchText": "rotate a personal api key rotate a personal api key. a new key is generated immediately. the old key\nremains valid for `grace_period_hours` (default 24) to allow time to update\ndependent systems. the new key value is only returned once. a request made\nwith an api key can rotate only that key and keys created with it, and\ncannot extend the rotated key's expiry past its own. post user api-keys key_id rotate user"
+    "searchText": "rotate a personal api key rotate a personal api key. a new key is generated immediately. the old key\nremains valid for `grace_period_hours` (default 24) to allow time to update\ndependent systems. the new key value is only returned once. a request made\nwith an api key can rotate only that key and keys created with it, and\ncannot extend the rotated key's expiry past its own. a request made with\nan access token cannot rotate a key. post user api-keys key_id rotate user"
   },
   {
     "id": "rotate_service_account_api_key",
@@ -12756,6 +12936,71 @@
       }
     ],
     "searchText": "update environment notification update a specific environments-notification for an org. put organizations org environments_notifications notification_number organizations"
+  },
+  {
+    "id": "update_organization_settings",
+    "method": "PATCH",
+    "path": "/organizations/{org}/settings",
+    "summary": "Update organization settings",
+    "description": "Change the settings given in the body and keep the rest, then return them\nall. Turning on refuse_personal_api_keys makes every personal API key get\na 403 on the org, so only service account keys can act on it. Turning on\npersonal_api_key_cutoff_enabled refuses only the personal API keys issued\nbefore personal_api_key_cutoff. A change that is refused stores nothing.\nAdmins only.",
+    "tags": ["Organizations"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": [
+      {
+        "name": "body",
+        "required": true,
+        "description": "Request body (application/json)",
+        "schema": {
+          "properties": {
+            "refuse_personal_api_keys": {
+              "anyOf": [{"type":"boolean"},{"type":"null"}],
+              "title": "Refuse Personal Api Keys",
+              "description": "Refuse personal API keys on the organization, so only service account keys can act on it. Leave it out to keep the current value."
+            },
+            "personal_api_key_cutoff": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "issued_on_or_after": {
+                      "anyOf": [{"type":"string","format":"date"},{"type":"null"}],
+                      "title": "Issued On Or After",
+                      "description": "Refuse personal API keys issued before the start of this day, in UTC, as YYYY-MM-DD. It can be today or up to 60 days back. Give this or issued_within_days."
+                    },
+                    "issued_within_days": {
+                      "anyOf": [{"type":"integer","maximum":3650,"minimum":1},{"type":"null"}],
+                      "title": "Issued Within Days",
+                      "description": "Refuse personal API keys issued more than this many days ago. Give this or issued_on_or_after."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "title": "PersonalApiKeyCutoffInput"
+                },
+                {"type":"null"}
+              ],
+              "description": "Replace the cut-off for personal API keys. Leave it out to keep the current one. A saved cut-off can't be cleared: turn it off instead."
+            },
+            "personal_api_key_cutoff_enabled": {
+              "anyOf": [{"type":"boolean"},{"type":"null"}],
+              "title": "Personal Api Key Cutoff Enabled",
+              "description": "Turn the cut-off on or off. Turning it on needs a cut-off, saved before or sent with it. Leave it out to keep the current value."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "title": "OrganizationSettingsPatchInput"
+        }
+      }
+    ],
+    "searchText": "update organization settings change the settings given in the body and keep the rest, then return them\nall. turning on refuse_personal_api_keys makes every personal api key get\na 403 on the org, so only service account keys can act on it. turning on\npersonal_api_key_cutoff_enabled refuses only the personal api keys issued\nbefore personal_api_key_cutoff. a change that is refused stores nothing.\nadmins only. patch organizations org settings organizations"
   },
   {
     "id": "update_service_account",
