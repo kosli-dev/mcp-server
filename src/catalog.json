@@ -217,7 +217,7 @@
     "method": "POST",
     "path": "/repos/{org}/{repo}/archive",
     "summary": "Archive a repo",
-    "description": "**Beta** — the Repo moves feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nArchive the repo with internal `id` `{repo}`: it leaves the repo list and its filter options unless `archived=true` is given, and a lookup by `id` still finds it. Reported evidence is unchanged, and new reports for the repo are still accepted without unarchiving it. Archiving an archived repo changes nothing.",
+    "description": "Archive the repo with internal `id` `{repo}`: it leaves the repo list and its filter options unless `archived=true` is given, and a lookup by `id` still finds it. Reported evidence is unchanged, and new reports for the repo are still accepted without unarchiving it. Archiving an archived repo changes nothing.",
     "tags": ["Repos"],
     "parameters": [
       {
@@ -240,7 +240,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "archive a repo **beta** — the repo moves feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\narchive the repo with internal `id` `{repo}`: it leaves the repo list and its filter options unless `archived=true` is given, and a lookup by `id` still finds it. reported evidence is unchanged, and new reports for the repo are still accepted without unarchiving it. archiving an archived repo changes nothing. post repos org repo archive repos"
+    "searchText": "archive a repo archive the repo with internal `id` `{repo}`: it leaves the repo list and its filter options unless `archived=true` is given, and a lookup by `id` still finds it. reported evidence is unchanged, and new reports for the repo are still accepted without unarchiving it. archiving an archived repo changes nothing. post repos org repo archive repos"
   },
   {
     "id": "assert_artifact",
@@ -3391,9 +3391,19 @@
                     "contentMediaType": "application/json",
                     "contentSchema": {},
                     "title": "Attestation Data"
+                  },
+                  "control": {
+                    "anyOf": [{"type":"string"},{"type":"null"}],
+                    "title": "Control",
+                    "description": "Identifier of the control a decision is for. Required when type_name is decision"
+                  },
+                  "control_version": {
+                    "anyOf": [{"type":"integer"},{"type":"null"}],
+                    "title": "Control Version",
+                    "description": "Version of the control a decision is for. Omit it to record the control's latest version"
                   }
                 },
-                "additionalProperties": true,
+                "additionalProperties": false,
                 "type": "object",
                 "required": ["attestation_name","type_name","attestation_data"],
                 "title": "SystemAttestationPostInput",
@@ -5085,7 +5095,7 @@
     "method": "POST",
     "path": "/service-accounts/{org}/{name}/trust-rules",
     "summary": "Create a trust rule for a service account",
-    "description": "Let identity tokens from one issuer act as the service account. A token\nmatches the rule when its issuer is the rule's and it carries every claim\nthe rule names with exactly the value given. A rule must name the claim\n`sub`, which says who the caller is, and may name others beside it: a rule\non another claim alone could match callers its author never meant.\nAn access token given under the rule lasts five minutes, unless the rule\nsets `max_duration_seconds`: a workload may then ask the token endpoint\nfor a token of up to that length, with `duration_seconds`.\nOnly an admin of the organization may create one.",
+    "description": "Let identity tokens from one issuer act as the service account. A token\nmatches the rule when its issuer is the rule's and it carries every claim\nthe rule names with exactly the value given. A value that ends in `*` is\nmatched by any value that starts with what comes before the `*`, so one\nrule can take in every branch of a repository, or every repository of an\nowner. The value of `sub` may not be `*` alone. A rule must name the claim\n`sub`, which says who the caller is, and may name others beside it: a rule\non another claim alone could match callers its author never meant.\nA rule for `https://token.actions.githubusercontent.com`, which signs for\nevery repository on github.com, must also name an id, because a name can\npass to somebody else when a repository or its owner is renamed or deleted.\nEither name the claim `repository_id` or `repository_owner_id` with its\nnumber, or give `sub` in the form that carries both ids,\n`repo:OWNER@OWNER_ID/REPOSITORY@REPOSITORY_ID:...`. No other issuer is held\nto this, a GitHub Enterprise Server's included.\nAn access token given under the rule lasts five minutes, unless the rule\nsets `max_duration_seconds`: a workload may then ask the token endpoint\nfor a token of up to that length, with `duration_seconds`.\nOnly an admin of the organization may create one.",
     "tags": ["Service Accounts"],
     "parameters": [
       {
@@ -5093,14 +5103,7 @@
         "in": "path",
         "required": true,
         "description": "Name of the service account.",
-        "schema": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-zA-Z0-9\\-]+$",
-          "description": "Name of the service account.",
-          "title": "Name"
-        }
+        "schema": {"type":"string","description":"Name of the service account.","title":"Name"}
       },
       {
         "name": "org",
@@ -5131,10 +5134,12 @@
               "type": "object",
               "maxLength": 20,
               "title": "Claims",
-              "description": "The claims a token must carry, each with exactly the value given. One of them must be `sub`, the claim that says who the caller is, and there may be others beside it, at most 20 in all. A token that lacks one of them, or carries another value for it, does not match.",
+              "description": "The claims a token must carry, each with exactly the value given. A value that ends in `*` is the exception: it is matched by any value that starts with what comes before the `*`. A `sub` of `repo:my-org/*` so takes in every repository of `my-org`. A `*` anywhere else in a value is matched as itself. The value of `sub` may not be `*` alone, which every caller of the issuer would match. One of the claims must be `sub`, the claim that says who the caller is, and there may be others beside it, at most 20 in all. A token that lacks one of them, or carries another value for it, does not match. A rule for GitHub's issuer, `https://token.actions.githubusercontent.com`, must also name `repository_id` or `repository_owner_id` with its number, unless its `sub` carries both ids.",
               "examples": [
                 {"sub":"arn:aws:iam::111111111111:role/cloud-capture"},
-                {"repository":"kosli-dev/server","sub":"repo:kosli-dev/server:ref:refs/heads/main"}
+                {"repository_owner_id":"60883186","sub":"repo:kosli-dev/server:ref:refs/heads/main"},
+                {"sub":"repo:kosli-dev@60883186/server@250000000:ref:refs/heads/main"},
+                {"repository_owner_id":"60883186","sub":"repo:kosli-dev/*"}
               ]
             },
             "max_duration_seconds": {
@@ -5158,7 +5163,7 @@
         }
       }
     ],
-    "searchText": "create a trust rule for a service account let identity tokens from one issuer act as the service account. a token\nmatches the rule when its issuer is the rule's and it carries every claim\nthe rule names with exactly the value given. a rule must name the claim\n`sub`, which says who the caller is, and may name others beside it: a rule\non another claim alone could match callers its author never meant.\nan access token given under the rule lasts five minutes, unless the rule\nsets `max_duration_seconds`: a workload may then ask the token endpoint\nfor a token of up to that length, with `duration_seconds`.\nonly an admin of the organization may create one. post service-accounts org name trust-rules service accounts"
+    "searchText": "create a trust rule for a service account let identity tokens from one issuer act as the service account. a token\nmatches the rule when its issuer is the rule's and it carries every claim\nthe rule names with exactly the value given. a value that ends in `*` is\nmatched by any value that starts with what comes before the `*`, so one\nrule can take in every branch of a repository, or every repository of an\nowner. the value of `sub` may not be `*` alone. a rule must name the claim\n`sub`, which says who the caller is, and may name others beside it: a rule\non another claim alone could match callers its author never meant.\na rule for `https://token.actions.githubusercontent.com`, which signs for\nevery repository on github.com, must also name an id, because a name can\npass to somebody else when a repository or its owner is renamed or deleted.\neither name the claim `repository_id` or `repository_owner_id` with its\nnumber, or give `sub` in the form that carries both ids,\n`repo:owner@owner_id/repository@repository_id:...`. no other issuer is held\nto this, a github enterprise server's included.\nan access token given under the rule lasts five minutes, unless the rule\nsets `max_duration_seconds`: a workload may then ask the token endpoint\nfor a token of up to that length, with `duration_seconds`.\nonly an admin of the organization may create one. post service-accounts org name trust-rules service accounts"
   },
   {
     "id": "create_trail",
@@ -5562,14 +5567,7 @@
         "in": "path",
         "required": true,
         "description": "Name of the service account.",
-        "schema": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-zA-Z0-9\\-]+$",
-          "description": "Name of the service account.",
-          "title": "Name"
-        }
+        "schema": {"type":"string","description":"Name of the service account.","title":"Name"}
       },
       {
         "name": "rule_id",
@@ -6128,7 +6126,7 @@
     "method": "GET",
     "path": "/builds/{org}/statistics",
     "summary": "Build frequency statistics",
-    "description": "Build-frequency series for a repo within a time window.\n\nReturns one timestamp per build (deduplicated by fingerprint) plus the\nresolved window bounds and a count. Daily bucketing and the median are\ncomputed client-side.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts.",
+    "description": "Build-frequency series for a repo within a time window.\n\nReturns one timestamp per build (deduplicated by fingerprint) plus the\nresolved window bounds and a count. Daily bucketing and the median are\ncomputed client-side.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts.\n- The window from start_ts to end_ts may be at most 366 days long.",
     "tags": ["Builds"],
     "parameters": [
       {
@@ -6175,10 +6173,10 @@
         "name": "start_ts",
         "in": "query",
         "required": false,
-        "description": "Include builds created at or after this timestamp. Defaults to 28 days before end_ts",
+        "description": "Include builds created at or after this timestamp. Defaults to 28 days before end_ts, and may be at most 366 days before it",
         "schema": {
           "anyOf": [{"type":"number"},{"type":"null"}],
-          "description": "Include builds created at or after this timestamp. Defaults to 28 days before end_ts",
+          "description": "Include builds created at or after this timestamp. Defaults to 28 days before end_ts, and may be at most 366 days before it",
           "title": "Start Ts"
         }
       },
@@ -6195,7 +6193,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "build frequency statistics build-frequency series for a repo within a time window.\n\nreturns one timestamp per build (deduplicated by fingerprint) plus the\nresolved window bounds and a count. daily bucketing and the median are\ncomputed client-side.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts. get builds org statistics builds"
+    "searchText": "build frequency statistics build-frequency series for a repo within a time window.\n\nreturns one timestamp per build (deduplicated by fingerprint) plus the\nresolved window bounds and a count. daily bucketing and the median are\ncomputed client-side.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts.\n- the window from start_ts to end_ts may be at most 366 days long. get builds org statistics builds"
   },
   {
     "id": "get_control",
@@ -6689,6 +6687,37 @@
     "parameters": [],
     "requestBody": null,
     "searchText": "environment policy schema v1 return the json schema for the environment policy yaml format (v1). get schemas environment-policy v1 schemas"
+  },
+  {
+    "id": "get_environment_vulnerability_facts",
+    "method": "GET",
+    "path": "/environments/{org}/{env_name}/vulnerability-facts",
+    "summary": "Get the vulnerability facts of what runs in an environment",
+    "description": "**Beta** — the Vulnerability reporting feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nThe input that an ergo vulnerability policy evaluates. It holds each\nartifact in the latest snapshot with its sources and open findings, the\nartifacts that nothing scanned, the unrated findings, how current the\nadvisory copy is, and whether findings were stale or a history load was\nrunning. Archived and logical environments are not found.",
+    "tags": ["Environments"],
+    "parameters": [
+      {
+        "name": "env_name",
+        "in": "path",
+        "required": true,
+        "description": "Name of an environment in the org",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9\\.\\-_]*$",
+          "description": "Name of an environment in the org",
+          "title": "Env Name"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "get the vulnerability facts of what runs in an environment **beta** — the vulnerability reporting feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nthe input that an ergo vulnerability policy evaluates. it holds each\nartifact in the latest snapshot with its sources and open findings, the\nartifacts that nothing scanned, the unrated findings, how current the\nadvisory copy is, and whether findings were stale or a history load was\nrunning. archived and logical environments are not found. get environments org env_name vulnerability-facts environments"
   },
   {
     "id": "get_evaluation",
@@ -7608,6 +7637,49 @@
     "searchText": "get default organization get the default org for the current user. get user default-org user"
   },
   {
+    "id": "get_vulnerability_summary",
+    "method": "GET",
+    "path": "/vulnerabilities/{org}/summary",
+    "summary": "Count the open vulnerabilities and findings in running artifacts",
+    "description": "**Beta** — the Vulnerability reporting feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nArchived and logical environments are left out.",
+    "tags": ["Vulnerabilities"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      },
+      {
+        "name": "last_run_within",
+        "in": "query",
+        "required": false,
+        "description": "running counts artifacts in each environment's latest snapshot; a number of days also counts those last run within it; all counts every run. With no environment asked for, when nothing has reported where the org's artifacts run, every one counts",
+        "schema": {
+          "type": "string",
+          "enum": ["running","30","90","365","all"],
+          "title": "LastRunWithin",
+          "description": "running counts artifacts in each environment's latest snapshot; a number of days also counts those last run within it; all counts every run. With no environment asked for, when nothing has reported where the org's artifacts run, every one counts",
+          "default": "running"
+        }
+      },
+      {
+        "name": "environment",
+        "in": "query",
+        "required": false,
+        "description": "Count only artifacts that ran in this environment",
+        "schema": {
+          "anyOf": [{"type":"string"},{"type":"null"}],
+          "description": "Count only artifacts that ran in this environment",
+          "title": "Environment"
+        }
+      }
+    ],
+    "requestBody": null,
+    "searchText": "count the open vulnerabilities and findings in running artifacts **beta** — the vulnerability reporting feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\narchived and logical environments are left out. get vulnerabilities org summary vulnerabilities"
+  },
+  {
     "id": "join_logical_environment",
     "method": "PUT",
     "path": "/environments/{org}/{env_name}/join",
@@ -7968,7 +8040,7 @@
     "method": "GET",
     "path": "/attestations/{org}/list_attestations_for_criteria",
     "summary": "List attestations for criteria",
-    "description": "List attestations matching a search criteria within an organization.\n\nThis endpoint returns a dictionary mapping commit SHAs to lists of attestations.\nEach attestation contains metadata about compliance, timing, and type-specific data.\n\n`commit_list` is required; it scopes the search to a specific set of commits.\n`attestation_type`, `attestation_name`, and `flow_name` further narrow results\nwithin that commit set but cannot be used on their own.\n\n## Usage Examples\n\n### Get all attestations for a list of commits\n```\nGET /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6\n```\n\n### Narrow by flow and attestation type\n```\nGET /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&flow_name=production-flow&attestation_type=snyk\n```\n\n### Narrow by attestation name\n```\nGET /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&attestation_name=manual-test\n```\n\n### Narrow by custom attestation type\n```\nGET /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&attestation_type=custom:security-scan\n```",
+    "description": "List attestations matching a search criteria within an organization.\n\nThis endpoint returns a dictionary mapping commit SHAs to lists of attestations.\nEach attestation contains metadata about compliance, timing, and type-specific data.\n\n`commit_list` is required; it scopes the search to a specific set of commits.\n`attestation_type`, `attestation_name`, and `flow_name` further narrow results\nwithin that commit set but cannot be used on their own.\n\nEach commit's attestations are returned newest first, `per_page` at a time.\n`page` and `per_page` apply to each commit on its own: a commit whose list\nholds `per_page` attestations may have more on the next page.\n\n## Usage Examples\n\n### Get all attestations for a list of commits\n```\nGET /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6\n```\n\n### Narrow by flow and attestation type\n```\nGET /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&flow_name=production-flow&attestation_type=snyk\n```\n\n### Narrow by attestation name\n```\nGET /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&attestation_name=manual-test\n```\n\n### Narrow by custom attestation type\n```\nGET /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&attestation_type=custom:security-scan\n```",
     "tags": ["Attestation"],
     "parameters": [
       {
@@ -8000,7 +8072,7 @@
         "name": "commit_list",
         "in": "query",
         "required": false,
-        "description": "The commit list that the attestations are associated with",
+        "description": "The commits to return attestations for, at most 50",
         "schema": {
           "anyOf": [
             {
@@ -8009,11 +8081,12 @@
                 "type": "string",
                 "pattern": "^[a-f0-9]{40}$",
                 "description": "Git commit SHA, 40 lowercase hex characters"
-              }
+              },
+              "maxItems": 50
             },
             {"type":"null"}
           ],
-          "description": "The commit list that the attestations are associated with",
+          "description": "The commits to return attestations for, at most 50",
           "title": "Commit List"
         }
       },
@@ -8049,10 +8122,38 @@
           "description": "The attestation type to search for. Use built-in types (e.g., 'junit'), a system type name (e.g., 'decision') or 'custom:<name>' for custom types.",
           "title": "Attestation Type"
         }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "Page number, counting from 1",
+        "schema": {
+          "type": "integer",
+          "maximum": 1000000,
+          "minimum": 1,
+          "description": "Page number, counting from 1",
+          "default": 1,
+          "title": "Page"
+        }
+      },
+      {
+        "name": "per_page",
+        "in": "query",
+        "required": false,
+        "description": "Number of results per page",
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of results per page",
+          "default": 100,
+          "title": "Per Page"
+        }
       }
     ],
     "requestBody": null,
-    "searchText": "list attestations for criteria list attestations matching a search criteria within an organization.\n\nthis endpoint returns a dictionary mapping commit shas to lists of attestations.\neach attestation contains metadata about compliance, timing, and type-specific data.\n\n`commit_list` is required; it scopes the search to a specific set of commits.\n`attestation_type`, `attestation_name`, and `flow_name` further narrow results\nwithin that commit set but cannot be used on their own.\n\n## usage examples\n\n### get all attestations for a list of commits\n```\nget /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6\n```\n\n### narrow by flow and attestation type\n```\nget /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&flow_name=production-flow&attestation_type=snyk\n```\n\n### narrow by attestation name\n```\nget /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&attestation_name=manual-test\n```\n\n### narrow by custom attestation type\n```\nget /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&attestation_type=custom:security-scan\n``` get attestations org list_attestations_for_criteria attestation"
+    "searchText": "list attestations for criteria list attestations matching a search criteria within an organization.\n\nthis endpoint returns a dictionary mapping commit shas to lists of attestations.\neach attestation contains metadata about compliance, timing, and type-specific data.\n\n`commit_list` is required; it scopes the search to a specific set of commits.\n`attestation_type`, `attestation_name`, and `flow_name` further narrow results\nwithin that commit set but cannot be used on their own.\n\neach commit's attestations are returned newest first, `per_page` at a time.\n`page` and `per_page` apply to each commit on its own: a commit whose list\nholds `per_page` attestations may have more on the next page.\n\n## usage examples\n\n### get all attestations for a list of commits\n```\nget /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6\n```\n\n### narrow by flow and attestation type\n```\nget /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&flow_name=production-flow&attestation_type=snyk\n```\n\n### narrow by attestation name\n```\nget /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&attestation_name=manual-test\n```\n\n### narrow by custom attestation type\n```\nget /attestations/my-org/list_attestations_for_criteria?commit_list=ae08fc6a5c963ae8dfaa0c27d8e5de9980d433b6&attestation_type=custom:security-scan\n``` get attestations org list_attestations_for_criteria attestation"
   },
   {
     "id": "list_audit_log",
@@ -8201,7 +8302,7 @@
     "method": "GET",
     "path": "/builds/{org}",
     "summary": "List Builds",
-    "description": "List builds for an organization.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts.",
+    "description": "List builds for an organization.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts.\n- The window from start_ts to end_ts may be at most 366 days long.",
     "tags": ["Builds"],
     "parameters": [
       {
@@ -8276,10 +8377,10 @@
         "name": "start_ts",
         "in": "query",
         "required": false,
-        "description": "Include builds created at or after this timestamp. Defaults to 28 days before end_ts",
+        "description": "Include builds created at or after this timestamp. Defaults to 28 days before end_ts, and may be at most 366 days before it",
         "schema": {
           "anyOf": [{"type":"number"},{"type":"null"}],
-          "description": "Include builds created at or after this timestamp. Defaults to 28 days before end_ts",
+          "description": "Include builds created at or after this timestamp. Defaults to 28 days before end_ts, and may be at most 366 days before it",
           "title": "Start Ts"
         }
       },
@@ -8296,7 +8397,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "list builds list builds for an organization.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts. get builds org builds"
+    "searchText": "list builds list builds for an organization.\n\n- end_ts defaults to now.\n- start_ts defaults to 28 days before end_ts.\n- the window from start_ts to end_ts may be at most 366 days long. get builds org builds"
   },
   {
     "id": "list_control_audit_log",
@@ -9469,6 +9570,84 @@
     "searchText": "list flows list flows for an organization. get flows org flows"
   },
   {
+    "id": "list_org_trust_rules",
+    "method": "GET",
+    "path": "/trust-rules/{org}",
+    "summary": "List the trust rules of an organization",
+    "description": "List every trust rule in the organization, the oldest first. Each rule\nnames the service account it is on, and says how long the longest access\ntoken it may yield lasts. This takes one request, where asking\neach service account for its rules takes one for each account. A rule is\ncreated and deleted through its service account. Only an admin of the\norganization may list them.",
+    "tags": ["Service Accounts"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list the trust rules of an organization list every trust rule in the organization, the oldest first. each rule\nnames the service account it is on, and says how long the longest access\ntoken it may yield lasts. this takes one request, where asking\neach service account for its rules takes one for each account. a rule is\ncreated and deleted through its service account. only an admin of the\norganization may list them. get trust-rules org service accounts"
+  },
+  {
+    "id": "list_package_names",
+    "method": "GET",
+    "path": "/software-inventory/{org}/packages",
+    "summary": "Find the packages in the org's SBOMs whose name contains a search",
+    "description": "**Beta** — the Software inventory feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nA page of the packages a search matches, by name, with no counts.",
+    "tags": ["Software inventory"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "required": true,
+        "description": "Match any part of a package's name, namespace/name, or source package",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Match any part of a package's name, namespace/name, or source package",
+          "title": "Search"
+        }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "Page number, counting from 1",
+        "schema": {
+          "type": "integer",
+          "maximum": 1000000,
+          "minimum": 1,
+          "description": "Page number, counting from 1",
+          "default": 1,
+          "title": "Page"
+        }
+      },
+      {
+        "name": "per_page",
+        "in": "query",
+        "required": false,
+        "description": "Number of results per page",
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of results per page",
+          "default": 20,
+          "title": "Per Page"
+        }
+      }
+    ],
+    "requestBody": null,
+    "searchText": "find the packages in the org's sboms whose name contains a search **beta** — the software inventory feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\na page of the packages a search matches, by name, with no counts. get software-inventory org packages software inventory"
+  },
+  {
     "id": "list_personal_api_keys",
     "method": "GET",
     "path": "/user/api-keys",
@@ -10155,6 +10334,192 @@
     "searchText": "list repos list repos for an organization.\n\nrepos are paginated.\n- the response includes pagination information and the list of repos.\n- the list of repos is sorted by the repo name; sort_direction selects the\n  direction (asc = a–z, the default; desc = z–a).\n- optional filters: name (exact match), search (case-insensitive substring\n  match on the name), provider (vcs provider), repo_id (external repo id),\n  vcs_instance (vcs host, exact match), namespace (namespace prefix), and\n  tag (key or key:value, repeatable).\n- archived repos are left out; archived=true lists them instead.\n- name and search are mutually exclusive; providing both returns a 400.\n- repo_id is the stronger identifier as names of repos can change. so if\n  repo_id is provided, name is ignored.\n\nrepos are captured when attestations include a reference to a repo.\nthis happens automatically when using kosli cli v2.11.35 or higher. get repos org repos"
   },
   {
+    "id": "list_sbom_artifact_packages",
+    "method": "GET",
+    "path": "/software-inventory/{org}/artifacts/{fingerprint}/packages",
+    "summary": "List an artifact's SBOM packages",
+    "description": "**Beta** — the Software inventory feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nA page of the packages in an artifact's SBOM, all or those a search matches.",
+    "tags": ["Software inventory"],
+    "parameters": [
+      {
+        "name": "fingerprint",
+        "in": "path",
+        "required": true,
+        "description": "SHA-256 fingerprint of an artifact, 64 lowercase hex characters",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 fingerprint of an artifact, 64 lowercase hex characters",
+          "title": "Fingerprint"
+        }
+      },
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "required": false,
+        "description": "Match any part of a package's name",
+        "schema": {
+          "anyOf": [{"type":"string"},{"type":"null"}],
+          "description": "Match any part of a package's name",
+          "title": "Search"
+        }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "Page number, counting from 1",
+        "schema": {
+          "type": "integer",
+          "maximum": 1000000,
+          "minimum": 1,
+          "description": "Page number, counting from 1",
+          "default": 1,
+          "title": "Page"
+        }
+      },
+      {
+        "name": "per_page",
+        "in": "query",
+        "required": false,
+        "description": "Results per page",
+        "schema": {
+          "type": "integer",
+          "maximum": 500,
+          "minimum": 1,
+          "description": "Results per page",
+          "default": 100,
+          "title": "Per Page"
+        }
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list an artifact's sbom packages **beta** — the software inventory feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\na page of the packages in an artifact's sbom, all or those a search matches. get software-inventory org artifacts fingerprint packages software inventory"
+  },
+  {
+    "id": "list_sbom_artifacts",
+    "method": "GET",
+    "path": "/software-inventory/{org}/artifacts",
+    "summary": "List artifacts with a package version, or with a vulnerability",
+    "description": "**Beta** — the Software inventory feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nThe artifacts holding one package, or affected by one vulnerability.",
+    "tags": ["Software inventory"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      },
+      {
+        "name": "ecosystem",
+        "in": "query",
+        "required": false,
+        "description": "The package's purl type, empty for a package with no purl; give with name",
+        "schema": {
+          "anyOf": [{"type":"string"},{"type":"null"}],
+          "description": "The package's purl type, empty for a package with no purl; give with name",
+          "title": "Ecosystem"
+        }
+      },
+      {
+        "name": "name",
+        "in": "query",
+        "required": false,
+        "description": "The package name; give with ecosystem",
+        "schema": {
+          "anyOf": [{"type":"string"},{"type":"null"}],
+          "description": "The package name; give with ecosystem",
+          "title": "Name"
+        }
+      },
+      {
+        "name": "namespace",
+        "in": "query",
+        "required": false,
+        "description": "The purl namespace, e.g. a Maven group",
+        "schema": {
+          "type": "string",
+          "description": "The purl namespace, e.g. a Maven group",
+          "default": "",
+          "title": "Namespace"
+        }
+      },
+      {
+        "name": "versions",
+        "in": "query",
+        "required": false,
+        "description": "Comma-separated version clauses, e.g. <18 or >=8.1,<8.2 or =8.1.30; blank for any",
+        "schema": {
+          "type": "string",
+          "description": "Comma-separated version clauses, e.g. <18 or >=8.1,<8.2 or =8.1.30; blank for any",
+          "default": "",
+          "title": "Versions"
+        }
+      },
+      {
+        "name": "vulnerability",
+        "in": "query",
+        "required": false,
+        "description": "A vulnerability id (CVE-2021-44228, GHSA-jfh8-c2jp-5v3q or GO-2025-3789), instead of a package: lists the artifacts with a package version that OSV's advisories for it name",
+        "schema": {
+          "anyOf": [{"type":"string"},{"type":"null"}],
+          "description": "A vulnerability id (CVE-2021-44228, GHSA-jfh8-c2jp-5v3q or GO-2025-3789), instead of a package: lists the artifacts with a package version that OSV's advisories for it name",
+          "title": "Vulnerability"
+        }
+      },
+      {
+        "name": "running_only",
+        "in": "query",
+        "required": false,
+        "description": "Only artifacts running in an environment now",
+        "schema": {
+          "type": "boolean",
+          "description": "Only artifacts running in an environment now",
+          "default": false,
+          "title": "Running Only"
+        }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "Page number, counting from 1",
+        "schema": {
+          "type": "integer",
+          "maximum": 1000000,
+          "minimum": 1,
+          "description": "Page number, counting from 1",
+          "default": 1,
+          "title": "Page"
+        }
+      },
+      {
+        "name": "per_page",
+        "in": "query",
+        "required": false,
+        "description": "Number of results per page",
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of results per page",
+          "default": 20,
+          "title": "Per Page"
+        }
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list artifacts with a package version, or with a vulnerability **beta** — the software inventory feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nthe artifacts holding one package, or affected by one vulnerability. get software-inventory org artifacts software inventory"
+  },
+  {
     "id": "list_service_account_api_keys",
     "method": "GET",
     "path": "/service-accounts/{org}/{name}/api-keys",
@@ -10193,14 +10558,7 @@
         "in": "path",
         "required": true,
         "description": "Name of the service account.",
-        "schema": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-zA-Z0-9\\-]+$",
-          "description": "Name of the service account.",
-          "title": "Name"
-        }
+        "schema": {"type":"string","description":"Name of the service account.","title":"Name"}
       },
       {
         "name": "org",
@@ -10706,6 +11064,211 @@
     "searchText": "list trails for organization get a paginated list of trails for an organization based on filters provided as\nquery parameters. get trails org trails"
   },
   {
+    "id": "list_vulnerability_exceptions",
+    "method": "GET",
+    "path": "/vulnerabilities/{org}/exceptions",
+    "summary": "List the ignore statements made on the artifacts counted",
+    "description": "**Beta** — the Vulnerability reporting feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nWhat the ignore evidence says: every statement an ignore file, a VEX\ndocument, a SARIF suppression or a decision's list makes on an artifact\ncounted, with what has become of it there and who attested it.",
+    "tags": ["Vulnerabilities"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      },
+      {
+        "name": "last_run_within",
+        "in": "query",
+        "required": false,
+        "description": "running counts artifacts in each environment's latest snapshot; a number of days also counts those last run within it; all counts every run. With no environment asked for, when nothing has reported where the org's artifacts run, every one counts",
+        "schema": {
+          "type": "string",
+          "enum": ["running","30","90","365","all"],
+          "title": "LastRunWithin",
+          "description": "running counts artifacts in each environment's latest snapshot; a number of days also counts those last run within it; all counts every run. With no environment asked for, when nothing has reported where the org's artifacts run, every one counts",
+          "default": "running"
+        }
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list the ignore statements made on the artifacts counted **beta** — the vulnerability reporting feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nwhat the ignore evidence says: every statement an ignore file, a vex\ndocument, a sarif suppression or a decision's list makes on an artifact\ncounted, with what has become of it there and who attested it. get vulnerabilities org exceptions vulnerabilities"
+  },
+  {
+    "id": "list_vulnerability_findings",
+    "method": "GET",
+    "path": "/vulnerabilities/{org}/findings",
+    "summary": "List findings, one per vulnerability per service",
+    "description": "**Beta** — the Vulnerability reporting feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nWhat needs action first (exploited in the wild, then upgrades, then\ncritical or high with no fix, then the rest), most severe first within\neach, then by service and vulnerability. Archived and logical\nenvironments are left out.",
+    "tags": ["Vulnerabilities"],
+    "parameters": [
+      {
+        "name": "org",
+        "in": "path",
+        "required": true,
+        "description": "",
+        "schema": {"type":"string","title":"Org"}
+      },
+      {
+        "name": "last_run_within",
+        "in": "query",
+        "required": false,
+        "description": "running counts artifacts in each environment's latest snapshot; a number of days also counts those last run within it; all counts every run. With no environment asked for, when nothing has reported where the org's artifacts run, every one counts",
+        "schema": {
+          "type": "string",
+          "enum": ["running","30","90","365","all"],
+          "title": "LastRunWithin",
+          "description": "running counts artifacts in each environment's latest snapshot; a number of days also counts those last run within it; all counts every run. With no environment asked for, when nothing has reported where the org's artifacts run, every one counts",
+          "default": "running"
+        }
+      },
+      {
+        "name": "environment",
+        "in": "query",
+        "required": false,
+        "description": "Count only artifacts that ran in this environment",
+        "schema": {
+          "anyOf": [{"type":"string"},{"type":"null"}],
+          "description": "Count only artifacts that ran in this environment",
+          "title": "Environment"
+        }
+      },
+      {
+        "name": "fix_state",
+        "in": "query",
+        "required": false,
+        "description": "Only this fix state",
+        "schema": {
+          "anyOf": [
+            {"type":"string","enum":["fix","none","suspect","unknown"],"title":"FixState"},
+            {"type":"null"}
+          ],
+          "description": "Only this fix state",
+          "title": "Fix State"
+        }
+      },
+      {
+        "name": "source",
+        "in": "query",
+        "required": false,
+        "description": "Only findings found by this kind of source: sbom, or what a scanner scanned",
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["sbom","container","open_source","code","iac","unknown"],
+              "title": "FindingSource"
+            },
+            {"type":"null"}
+          ],
+          "description": "Only findings found by this kind of source: sbom, or what a scanner scanned",
+          "title": "Source"
+        }
+      },
+      {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "description": "Only findings with this status, e.g. late",
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["suspect","late","limit_unknown","within","no_limit"],
+              "title": "FindingStatus"
+            },
+            {"type":"null"}
+          ],
+          "description": "Only findings with this status, e.g. late",
+          "title": "Status"
+        }
+      },
+      {
+        "name": "severity",
+        "in": "query",
+        "required": false,
+        "description": "Only findings rated this severity",
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["critical","high","medium","low","none","unrated"],
+              "title": "FindingSeverity"
+            },
+            {"type":"null"}
+          ],
+          "description": "Only findings rated this severity",
+          "title": "Severity"
+        }
+      },
+      {
+        "name": "search",
+        "in": "query",
+        "required": false,
+        "description": "Only findings whose vulnerability id, CVE, advisory id or scanner id holds this text, in any case",
+        "schema": {
+          "anyOf": [{"type":"string","maxLength":100},{"type":"null"}],
+          "description": "Only findings whose vulnerability id, CVE, advisory id or scanner id holds this text, in any case",
+          "title": "Search"
+        }
+      },
+      {
+        "name": "repo",
+        "in": "query",
+        "required": false,
+        "description": "Only findings in an artifact built from this repo",
+        "schema": {
+          "anyOf": [{"type":"string"},{"type":"null"}],
+          "description": "Only findings in an artifact built from this repo",
+          "title": "Repo"
+        }
+      },
+      {
+        "name": "needs_action",
+        "in": "query",
+        "required": false,
+        "description": "Only findings that need action: exploited in the wild, or critical or high, with a fix to upgrade to or none known yet",
+        "schema": {
+          "type": "boolean",
+          "description": "Only findings that need action: exploited in the wild, or critical or high, with a fix to upgrade to or none known yet",
+          "default": false,
+          "title": "Needs Action"
+        }
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "Page number, counting from 1",
+        "schema": {
+          "type": "integer",
+          "maximum": 1000000,
+          "minimum": 1,
+          "description": "Page number, counting from 1",
+          "default": 1,
+          "title": "Page"
+        }
+      },
+      {
+        "name": "per_page",
+        "in": "query",
+        "required": false,
+        "description": "Number of results per page",
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "description": "Number of results per page",
+          "default": 20,
+          "title": "Per Page"
+        }
+      }
+    ],
+    "requestBody": null,
+    "searchText": "list findings, one per vulnerability per service **beta** — the vulnerability reporting feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nwhat needs action first (exploited in the wild, then upgrades, then\ncritical or high with no fix, then the rest), most severe first within\neach, then by service and vulnerability. archived and logical\nenvironments are left out. get vulnerabilities org findings vulnerabilities"
+  },
+  {
     "id": "mark_product_updates_seen",
     "method": "POST",
     "path": "/product-updates/{org}/seen",
@@ -11095,7 +11658,7 @@
     "method": "PUT",
     "path": "/repos/{org}/{repo}/moved-to",
     "summary": "Record that a repo moved",
-    "description": "**Beta** — the Repo moves feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nRecord that the repo with internal `id` `{repo}` moved to the repo `target_id`, for example after moving it to a new VCS host. The target's builds, deployments and live artifacts then include this repo's. Nothing reported is changed.\n\nThe moved repo is left out of the repo list, its filter options and a lookup by name alone; a lookup by name and `provider`, or by `id`, still finds it. The repos that moved to this one move to the target too, so a move is never more than one hop; undoing this move later returns only this repo. Moving to a repo that has itself moved is refused. Undo with DELETE on the same path.",
+    "description": "Record that the repo with internal `id` `{repo}` moved to the repo `target_id`, for example after moving it to a new VCS host. The target's builds, deployments and live artifacts then include this repo's. Nothing reported is changed.\n\nThe moved repo is left out of the repo list, its filter options and a lookup by name alone; a lookup by name and `provider`, or by `id`, still finds it. The repos that moved to this one move to the target too, so a move is never more than one hop; undoing this move later returns only this repo. Moving to a repo that has itself moved is refused. Undo with DELETE on the same path.",
     "tags": ["Repos"],
     "parameters": [
       {
@@ -11136,7 +11699,7 @@
         }
       }
     ],
-    "searchText": "record that a repo moved **beta** — the repo moves feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nrecord that the repo with internal `id` `{repo}` moved to the repo `target_id`, for example after moving it to a new vcs host. the target's builds, deployments and live artifacts then include this repo's. nothing reported is changed.\n\nthe moved repo is left out of the repo list, its filter options and a lookup by name alone; a lookup by name and `provider`, or by `id`, still finds it. the repos that moved to this one move to the target too, so a move is never more than one hop; undoing this move later returns only this repo. moving to a repo that has itself moved is refused. undo with delete on the same path. put repos org repo moved-to repos"
+    "searchText": "record that a repo moved record that the repo with internal `id` `{repo}` moved to the repo `target_id`, for example after moving it to a new vcs host. the target's builds, deployments and live artifacts then include this repo's. nothing reported is changed.\n\nthe moved repo is left out of the repo list, its filter options and a lookup by name alone; a lookup by name and `provider`, or by `id`, still finds it. the repos that moved to this one move to the target too, so a move is never more than one hop; undoing this move later returns only this repo. moving to a repo that has itself moved is refused. undo with delete on the same path. put repos org repo moved-to repos"
   },
   {
     "id": "rename_environment",
@@ -12417,7 +12980,7 @@
     "method": "POST",
     "path": "/repos/{org}/{repo}/unarchive",
     "summary": "Unarchive a repo",
-    "description": "**Beta** — the Repo moves feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nReturn the archived repo with internal `id` `{repo}` to the repo list, clearing when and by whom it was archived. Unarchiving a repo that is not archived changes nothing.",
+    "description": "Return the archived repo with internal `id` `{repo}` to the repo list, clearing when and by whom it was archived. Unarchiving a repo that is not archived changes nothing.",
     "tags": ["Repos"],
     "parameters": [
       {
@@ -12440,14 +13003,14 @@
       }
     ],
     "requestBody": null,
-    "searchText": "unarchive a repo **beta** — the repo moves feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nreturn the archived repo with internal `id` `{repo}` to the repo list, clearing when and by whom it was archived. unarchiving a repo that is not archived changes nothing. post repos org repo unarchive repos"
+    "searchText": "unarchive a repo return the archived repo with internal `id` `{repo}` to the repo list, clearing when and by whom it was archived. unarchiving a repo that is not archived changes nothing. post repos org repo unarchive repos"
   },
   {
     "id": "undo_repo_move",
     "method": "DELETE",
     "path": "/repos/{org}/{repo}/moved-to",
     "summary": "Undo a repo move",
-    "description": "**Beta** — the Repo moves feature is in beta. Requests from organizations without it enabled receive `403 Forbidden`.\n\nUndo a move recorded with PUT on the same path: the repo with internal `id` `{repo}` reports its own builds and deployments again and reappears in the repo list. Undoing the move of a repo that has not moved changes nothing.",
+    "description": "Undo a move recorded with PUT on the same path: the repo with internal `id` `{repo}` reports its own builds and deployments again and reappears in the repo list. Undoing the move of a repo that has not moved changes nothing.",
     "tags": ["Repos"],
     "parameters": [
       {
@@ -12470,7 +13033,7 @@
       }
     ],
     "requestBody": null,
-    "searchText": "undo a repo move **beta** — the repo moves feature is in beta. requests from organizations without it enabled receive `403 forbidden`.\n\nundo a move recorded with put on the same path: the repo with internal `id` `{repo}` reports its own builds and deployments again and reappears in the repo list. undoing the move of a repo that has not moved changes nothing. delete repos org repo moved-to repos"
+    "searchText": "undo a repo move undo a move recorded with put on the same path: the repo with internal `id` `{repo}` reports its own builds and deployments again and reappears in the repo list. undoing the move of a repo that has not moved changes nothing. delete repos org repo moved-to repos"
   },
   {
     "id": "update_control",
