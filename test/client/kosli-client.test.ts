@@ -625,5 +625,52 @@ describe("KosliClient", () => {
       expect(result).toMatchObject({ error: true, status: 302 });
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
+
+    describe("when the download redirects again", () => {
+      const apiUrl = "https://app.kosli.com/api/v2/environments/test-org";
+
+      // Behaves like fetch: follows a redirect itself unless told redirect: "manual".
+      function fetchLike(routes: Record<string, () => Response>) {
+        const requested: string[] = [];
+        const fn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          let url = String(input);
+          for (let hop = 0; hop <= 20; hop++) {
+            requested.push(url);
+            const route = routes[url];
+            if (!route) throw new TypeError(`unexpected request to ${url}`);
+            const response = route();
+            const location = response.headers.get("location");
+            if (init?.redirect === "manual" || location === null) return response;
+            url = new URL(location, url).href;
+          }
+          throw new TypeError("redirect count exceeded");
+        });
+        return { fn, requested };
+      }
+
+      const text = () => new Response("file", { headers: { "content-type": "text/plain" } });
+      const to = (location: string) => () => new Response(null, { status: 302, headers: { location } });
+
+      it.each([
+        ["plain http", "http://elsewhere.example.com/file"],
+        ["another https address", "https://elsewhere.example.com/file"],
+      ])("refuses a second redirect to %s without requesting it", async (_, next) => {
+        const { fn, requested } = fetchLike({ [apiUrl]: to(signedUrl), [signedUrl]: to(next), [next]: text });
+
+        const result = await new KosliClient(config, fn).execute(listEnvEntry, { org: "test-org" });
+
+        expect(result).toMatchObject({ error: true, status: 0, statusText: "Insecure Redirect" });
+        expect(requested).toEqual([apiUrl, signedUrl]);
+      });
+
+      it("still returns the file when the download does not redirect", async () => {
+        const { fn, requested } = fetchLike({ [apiUrl]: to(signedUrl), [signedUrl]: text });
+
+        const result = await new KosliClient(config, fn).execute(listEnvEntry, { org: "test-org" });
+
+        expect(result).toBe("file");
+        expect(requested).toEqual([apiUrl, signedUrl]);
+      });
+    });
   });
 });

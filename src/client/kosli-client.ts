@@ -304,7 +304,18 @@ export class KosliClient {
       };
     }
 
-    const file = await this.fetch(target.href, { headers: { "User-Agent": USER_AGENT } });
+    // Only the address checked above is fetched: fetch would follow a further
+    // redirect without that check.
+    const file = await this.fetch(target.href, { headers: { "User-Agent": USER_AGENT }, redirect: "manual" });
+
+    if (REDIRECT_STATUSES.has(file.status)) {
+      return {
+        error: true,
+        status: 0,
+        statusText: "Insecure Redirect",
+        message: "The file's address redirected again, so it was not followed",
+      };
+    }
 
     // The body is not read: an object store's error echoes the request back.
     if (!file.ok) {
